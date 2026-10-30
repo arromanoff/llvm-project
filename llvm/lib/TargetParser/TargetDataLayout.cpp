@@ -487,6 +487,8 @@ std::string Triple::computeDataLayout(StringRef ABIName) const {
     return computeBPFDataLayout(*this);
   case Triple::csky:
     return computeCSKYDataLayout(*this);
+  case Triple::c6000:
+    return "e-m:e-p:32:32-i64:64-f64:64-n32:64-S32";
   case Triple::dxil:
     return "e-m:e-ve-p:32:32-i1:32-i8:8-i16:16-i32:32-i64:64-f16:16-"
            "f32:32-f64:64-n8:16:32:64";

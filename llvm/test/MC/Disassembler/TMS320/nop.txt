@@ -1,0 +1,9 @@
+# C67x+ little-endian NOP, validated with TI CGT 8.3.15 dis6x.
+# RUN: llvm-mc --disassemble -triple=c6000 < %s 2>&1 | FileCheck %s
+# RUN: llvm-mc --disassemble -triple=tms320 < %s 2>&1 | FileCheck %s
+
+# CHECK: NOP
+0x00 0x80 0x00 0x00
+
+# CHECK: invalid instruction encoding
+0x00 0x00 0x00 0x00

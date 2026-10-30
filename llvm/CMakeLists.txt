@@ -580,6 +580,7 @@ set(LLVM_ALL_TARGETS
   Sparc
   SPIRV
   SystemZ
+  TMS320
   VE
   WebAssembly
   X86
