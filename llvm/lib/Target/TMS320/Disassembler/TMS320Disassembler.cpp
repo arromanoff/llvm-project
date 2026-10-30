@@ -27,12 +27,17 @@ public:
     const uint32_t Word = support::endian::read32le(Bytes.data());
     Size = 4;
     // Keep this first implementation intentionally strict. Only the C67x+
-    // NOP encoding validated against TI CGT is accepted; unknown encodings
-    // must not be rendered as a different instruction.
-    if (Word != 0x00008000)
-      return Fail;
-    Inst.setOpcode(TMS320::NOP);
-    return Success;
+    // NOP encodings validated against TI CGT and the ISA field definitions are
+    // accepted; unknown encodings must not be rendered as another instruction.
+    if (Word == 0x00008000) {
+      Inst.setOpcode(TMS320::NOP);
+      return Success;
+    }
+    if (Word == 0x00008001) {
+      Inst.setOpcode(TMS320::NOP_P);
+      return Success;
+    }
+    return Fail;
   }
 };
 

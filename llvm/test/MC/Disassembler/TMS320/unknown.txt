@@ -1,0 +1,7 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s 2>&1 | FileCheck %s
+
+# CHECK: invalid instruction encoding
+0x00 0x00 0x00 0x00
+
+# CHECK: invalid instruction encoding
+0x00 0x80

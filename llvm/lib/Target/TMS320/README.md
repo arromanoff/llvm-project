@@ -2,7 +2,9 @@
 
 This target is an intentionally small initial decoding subset, not a general
 C6000 implementation. It currently recognizes only the little-endian C67x+
-`NOP` word `00 80 00 00`. Other 32-bit words are rejected rather than
+`NOP` words `00 80 00 00` and `01 80 00 00`. The latter is represented by a
+separate `NOP_P` opcode and printed with its p-bit meaning, retaining the
+execute-packet continuation bit. Other 32-bit words are rejected rather than
 interpreted using another C6000 generation's encoding.
 
 The encoding was checked with TI CGT 8.3.15 `asm6x --silicon_version=6727`
