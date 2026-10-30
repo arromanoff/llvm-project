@@ -1,10 +1,16 @@
-# C67x+ little-endian NOP, validated with TI CGT 8.3.15 dis6x.
+# C67x+ little-endian NOPs, validated with TI CGT 8.3.15 dis6x and the
+# documented no-unit instruction format.
 # RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
 # RUN: llvm-mc --disassemble -triple=tms320 < %s | FileCheck %s
+# RUN: llvm-mc --disassemble -triple=tms320c6727 < %s | FileCheck %s
 
-# CHECK: NOP
+# CHECK: NOP 5
 0x00 0x80 0x00 0x00
 
+# NOP with the encoded count field set to zero means one cycle.
+# CHECK: NOP 1
+0x00 0x00 0x00 0x00
+
 # The p-bit is retained in a distinct instruction instead of being discarded.
-# CHECK: NOP ; p=1 (next instruction is parallel)
+# CHECK: NOP 5 ; p=1 (next instruction is parallel)
 0x01 0x80 0x00 0x00

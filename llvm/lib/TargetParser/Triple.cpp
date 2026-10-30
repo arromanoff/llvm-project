@@ -479,6 +479,8 @@ Triple::ArchType Triple::getArchTypeForLLVMName(StringRef Name) {
       .Case("msp430", msp430)
       .Case("c6000", c6000)
       .Case("tms320", c6000)
+      .Case("tms320c672x", c6000)
+      .Case("tms320c6727", c6000)
       .Case("ppc64", ppc64)
       .Case("ppc32", ppc)
       .Case("ppc", ppc)
@@ -631,6 +633,8 @@ Triple::ArchType Triple::parseArch(StringRef ArchName) {
           .Case("msp430", Triple::msp430)
           .Case("c6000", Triple::c6000)
           .Case("tms320", Triple::c6000)
+          .Case("tms320c672x", Triple::c6000)
+          .Case("tms320c6727", Triple::c6000)
           .Cases({"mips", "mipseb", "mipsallegrex", "mipsisa32r6", "mipsr6"},
                  Triple::mips)
           .Cases({"mipsel", "mipsallegrexel", "mipsisa32r6el", "mipsr6el"},

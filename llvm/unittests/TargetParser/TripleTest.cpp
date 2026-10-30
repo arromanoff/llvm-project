@@ -2270,6 +2270,7 @@ TEST(TripleTest, BitWidthChecks) {
   EXPECT_TRUE(T.isArch32Bit());
   EXPECT_EQ(T.getArchPointerBitWidth(), 32U);
   EXPECT_TRUE(T.isLittleEndian());
+  EXPECT_EQ(Triple("tms320c6727-unknown-elf").getArch(), Triple::c6000);
 
   T.setArch(Triple::ppc);
   EXPECT_FALSE(T.isArch16Bit());

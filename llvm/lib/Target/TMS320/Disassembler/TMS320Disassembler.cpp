@@ -1,5 +1,7 @@
 //===-- TMS320Disassembler.cpp - C67x+ disassembler ----------------------===//
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 #include "MCTargetDesc/TMS320MCTargetDesc.h"
 #include "TMS320.h"
 #include "TargetInfo/TMS320TargetInfo.h"
@@ -27,17 +29,17 @@ public:
     const uint32_t Word = support::endian::read32le(Bytes.data());
     Size = 4;
     // Keep this first implementation intentionally strict. Only the C67x+
-    // NOP encodings validated against TI CGT and the ISA field definitions are
-    // accepted; unknown encodings must not be rendered as another instruction.
-    if (Word == 0x00008000) {
-      Inst.setOpcode(TMS320::NOP);
-      return Success;
-    }
-    if (Word == 0x00008001) {
-      Inst.setOpcode(TMS320::NOP_P);
-      return Success;
-    }
-    return Fail;
+    // NOP occupies the no-unit format: count-1 is bits 16:13 and p is bit 0.
+    // Bits 31:17 and 12:1 are reserved and must be zero. Valid counts are
+    // one through nine cycles; values 9..15 are reserved.
+    if ((Word & 0xFFFE1FFE) != 0)
+      return Fail;
+    const unsigned EncodedCount = (Word >> 13) & 0xF;
+    if (EncodedCount > 8)
+      return Fail;
+    Inst.setOpcode((Word & 1) ? TMS320::NOP_P : TMS320::NOP);
+    Inst.addOperand(MCOperand::createImm(EncodedCount + 1));
+    return Success;
   }
 };
 
