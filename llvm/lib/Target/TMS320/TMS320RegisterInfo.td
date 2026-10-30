@@ -1,5 +1,7 @@
 //===-- TMS320RegisterInfo.td - C67x+ registers -------------*- tablegen -*-===//
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 
 class TMS320Reg<string Name, bits<16> Encoding> : Register<Name> {
   let Namespace = "TMS320";

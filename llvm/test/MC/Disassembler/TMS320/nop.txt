@@ -11,6 +11,10 @@
 # CHECK: NOP 1
 0x00 0x00 0x00 0x00
 
+# The largest valid encoded count field (8) means nine cycles.
+# CHECK: NOP 9
+0x00 0x00 0x01 0x00
+
 # The p-bit is retained in a distinct instruction instead of being discarded.
 # CHECK: NOP 5 ; p=1 (next instruction is parallel)
 0x01 0x80 0x00 0x00

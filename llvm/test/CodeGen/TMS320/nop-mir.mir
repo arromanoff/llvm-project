@@ -1,0 +1,17 @@
+# RUN: llc -mtriple=c6000-unknown-elf -run-pass=none %s -o - | FileCheck %s
+
+--- |
+  define void @nop_packet() { ret void }
+...
+---
+name:            nop_packet
+tracksRegLiveness: false
+body:             |
+  bb.0:
+    NOP_P 5
+    NOP 1
+...
+
+# CHECK: name: nop_packet
+# CHECK: NOP_P 5
+# CHECK: NOP 1

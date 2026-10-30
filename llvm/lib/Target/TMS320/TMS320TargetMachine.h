@@ -1,0 +1,28 @@
+//===-- TMS320TargetMachine.h - TMS320 target machine ------------*- C++ -*-===//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+#ifndef LLVM_LIB_TARGET_TMS320_TMS320TARGETMACHINE_H
+#define LLVM_LIB_TARGET_TMS320_TMS320TARGETMACHINE_H
+
+#include "TMS320Subtarget.h"
+#include "llvm/CodeGen/TargetPassConfig.h"
+#include "llvm/Target/TargetMachine.h"
+
+namespace llvm {
+class TMS320TargetMachine final : public TargetMachine {
+  TMS320Subtarget Subtarget;
+
+public:
+  TMS320TargetMachine(const Target &T, const Triple &TT, StringRef CPU,
+                      StringRef FS, const TargetOptions &Options,
+                      std::optional<Reloc::Model> RM,
+                      std::optional<CodeModel::Model> CM, CodeGenOptLevel OL,
+                      bool JIT);
+  const TargetSubtargetInfo *getSubtargetImpl(const Function &) const override {
+    return &Subtarget;
+  }
+  TargetPassConfig *createPassConfig(PassManagerBase &PM) override;
+};
+} // namespace llvm
+
+#endif

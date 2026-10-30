@@ -1,4 +1,6 @@
 //===-- TMS320InstPrinter.h - TMS320 instruction printer -------*- C++ -*-===//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #ifndef LLVM_LIB_TARGET_TMS320_MCTARGETDESC_TMS320INSTPRINTER_H
 #define LLVM_LIB_TARGET_TMS320_MCTARGETDESC_TMS320INSTPRINTER_H
 #include "llvm/MC/MCInstPrinter.h"
@@ -18,6 +20,9 @@ public:
   void printCustomAliasOperand(const MCInst *MI, uint64_t Address,
                                unsigned OpIdx, unsigned PrintMethodIdx,
                                raw_ostream &OS);
+
+private:
+  void printOperand(const MCInst *MI, unsigned OpNo, raw_ostream &OS);
 };
 } // namespace llvm
 #endif

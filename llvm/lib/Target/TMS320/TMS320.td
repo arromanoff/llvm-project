@@ -1,5 +1,7 @@
 //===-- TMS320.td - C67x+ target description ---------------*- tablegen -*-===//
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 
 include "llvm/Target/Target.td"
 include "TMS320RegisterInfo.td"

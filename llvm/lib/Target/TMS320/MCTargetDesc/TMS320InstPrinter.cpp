@@ -1,8 +1,13 @@
 //===-- TMS320InstPrinter.cpp - TMS320 instruction printer ---------------===//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #include "TMS320InstPrinter.h"
 #include "../TMS320.h"
+#include "llvm/MC/MCAsmInfo.h"
+#include "llvm/MC/MCExpr.h"
 #include "llvm/MC/MCInst.h"
 #include "llvm/MC/MCSubtargetInfo.h"
+#include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/Format.h"
 
 using namespace llvm;
@@ -12,6 +17,19 @@ using namespace llvm;
 
 void TMS320InstPrinter::printRegName(raw_ostream &OS, MCRegister Reg) {
   OS << getRegisterName(Reg);
+}
+
+void TMS320InstPrinter::printOperand(const MCInst *MI, unsigned OpNo,
+                                     raw_ostream &OS) {
+  const MCOperand &Op = MI->getOperand(OpNo);
+  if (Op.isReg())
+    printRegName(OS, Op.getReg());
+  else if (Op.isImm())
+    OS << Op.getImm();
+  else if (Op.isExpr())
+    MAI.printExpr(OS, *Op.getExpr());
+  else
+    llvm_unreachable("unsupported TMS320 MC operand");
 }
 
 void TMS320InstPrinter::printInst(const MCInst *MI, uint64_t Address,

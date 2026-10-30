@@ -26,5 +26,6 @@ Not yet implemented: arithmetic/load/store/branch decoding, register operands,
 packet grouping beyond retaining the NOP p-bit, delay-slot semantics, big-endian
 objects, and relocations/symbolization. The target-machine layer is for
 MCInst-to-MachineInstr/MIR representation only; it does not provide IR lowering
-or code generation. Do not infer that unrecognized words are invalid on a real
-C672x.
+or code generation. A neutral `MCInstrAnalysis` is registered because the
+existing MC-to-MIR converter requires one; branch analysis is not implemented
+yet. Do not infer that unrecognized words are invalid on a real C672x.
