@@ -34,6 +34,11 @@ body:             |
     $b2 = LDHU_D2 $b6, 7, 0
     STB_D1 $a2, $a3, 5, 0
     STH_D2_REG_PRED $b1, 0, $b4, $b5, $b1, 0
+    $a1, $a4 = LDW_PREDEC_D1 $a4, 1, 0
+    $a1, $a4 = LDW_POSTINC_REG_D1_PRED $b0, 0, $a4, $a1, 0
+    $a3 = STW_POSTDEC_D1 $a2, $a3, 3, 0
+    $a1, $a4 = LDW_PREINC_D1 $a4, 2, 0
+    $a3 = STW_POSTINC_REG_D1_PRED $b1, 1, $a2, $a3, $a1, 0
 ...
 
 # CHECK: name: nop_packet
@@ -62,3 +67,8 @@ body:             |
 # CHECK: $b2 = LDHU_D2 $b6, 7, 0
 # CHECK: STB_D1 $a2, $a3, 5, 0
 # CHECK: STH_D2_REG_PRED $b1, 0, $b4, $b5, $b1, 0
+# CHECK: $a1, $a4 = LDW_PREDEC_D1 $a4, 1, 0
+# CHECK: $a1, $a4 = LDW_POSTINC_REG_D1_PRED $b0, 0, $a4, $a1, 0
+# CHECK: $a3 = STW_POSTDEC_D1 $a2, $a3, 3, 0
+# CHECK: $a1, $a4 = LDW_PREINC_D1 $a4, 2, 0
+# CHECK: $a3 = STW_POSTINC_REG_D1_PRED $b1, 1, $a2, $a3, $a1, 0

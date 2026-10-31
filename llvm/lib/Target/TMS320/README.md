@@ -23,11 +23,13 @@ PCE1 (32-byte fetch-packet base) convention.
 
 The memory subset currently includes predicated or unpredicated `LDW`, `LDB`,
 `LDBU`, `LDH`, `LDHU`, `STW`, `STB`, and `STH`, using positive 5-bit constant
-or register offsets without base-register updates. It supports matched `.D1T1`
-and `.D2T2` paths. MIR retains the data register, base register, offset,
-predicate, and p-bit; load/store descriptors are marked accordingly. Other
-address-generation modes, doubleword operations, and cross-file T paths are
-not yet decoded.
+or register offsets without base-register updates. Word loads and stores also
+support predecrement, preincrement, postdecrement, and postincrement, with
+constant or register offsets. These forms preserve the updated base as a tied
+definition in MIR. The target supports matched `.D1T1` and `.D2T2` paths. MIR
+retains the data register, base register, offset, predicate, and p-bit;
+load/store descriptors are marked accordingly. Updated byte/halfword modes,
+doubleword operations, and cross-file T paths are not yet decoded.
 
 The encoding was checked with TI CGT 8.3.15 `asm6x --silicon_version=6727`
 and `dis6x`; source-level `NOP 5` emits `00 80 00 00`, matching the documented

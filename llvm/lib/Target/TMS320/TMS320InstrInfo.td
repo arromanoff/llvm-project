@@ -422,6 +422,155 @@ class C6PredStoreMem<bit Side, bit RegisterOffset, bits<5> Opcode,
   let mayStore = 1;
 }
 
+class C6UpdateLoadWord<bit Side, bit RegisterOffset, bits<4> Mode,
+                       string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst;
+  bits<5> base_wb;
+  bits<5> base;
+  bits<5> offset;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$dst, GPR:$base_wb);
+  let InOperandList = !if(RegisterOffset,
+      (ins GPR:$base, GPR:$offset, uimm1:$p),
+      (ins GPR:$base, uimm5:$offset, uimm1:$p));
+  let Constraints = "$base_wb = $base";
+  let Inst{31-28} = 0;
+  let Inst{27-23} = dst;
+  let Inst{22-18} = base_wb;
+  let Inst{17-13} = offset;
+  let Inst{12-9} = Mode;
+  let Inst{8} = 0;
+  let Inst{7} = Side;
+  let Inst{6-2} = 0b11001;
+  let Inst{1} = 0;
+  let Inst{0} = p;
+  let mayLoad = 1;
+}
+
+class C6UpdateStoreWord<bit Side, bit RegisterOffset, bits<4> Mode,
+                        string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> src;
+  bits<5> base_wb;
+  bits<5> base;
+  bits<5> offset;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$base_wb);
+  let InOperandList = !if(RegisterOffset,
+      (ins GPR:$src, GPR:$base, GPR:$offset, uimm1:$p),
+      (ins GPR:$src, GPR:$base, uimm5:$offset, uimm1:$p));
+  let Constraints = "$base_wb = $base";
+  let Inst{31-28} = 0;
+  let Inst{27-23} = src;
+  let Inst{22-18} = base_wb;
+  let Inst{17-13} = offset;
+  let Inst{12-9} = Mode;
+  let Inst{8} = 0;
+  let Inst{7} = Side;
+  let Inst{6-2} = 0b11101;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+  let mayStore = 1;
+}
+
+class C6PredUpdateLoadWord<bit Side, bit RegisterOffset, bits<4> Mode,
+                           string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg;
+  bits<1> z;
+  bits<5> dst;
+  bits<5> base_wb;
+  bits<5> base;
+  bits<5> offset;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$dst, GPR:$base_wb);
+  let InOperandList = !if(RegisterOffset,
+      (ins condReg:$cond, condZero:$z, GPR:$base, GPR:$offset, uimm1:$p),
+      (ins condReg:$cond, condZero:$z, GPR:$base, uimm5:$offset, uimm1:$p));
+  let Constraints = "$base_wb = $base";
+  let Inst{31-29} = creg;
+  let Inst{28} = z;
+  let Inst{27-23} = dst;
+  let Inst{22-18} = base_wb;
+  let Inst{17-13} = offset;
+  let Inst{12-9} = Mode;
+  let Inst{8} = 0;
+  let Inst{7} = Side;
+  let Inst{6-2} = 0b11001;
+  let Inst{1} = 0;
+  let Inst{0} = p;
+  let mayLoad = 1;
+}
+
+class C6PredUpdateStoreWord<bit Side, bit RegisterOffset, bits<4> Mode,
+                            string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg;
+  bits<1> z;
+  bits<5> src;
+  bits<5> base_wb;
+  bits<5> base;
+  bits<5> offset;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$base_wb);
+  let InOperandList = !if(RegisterOffset,
+      (ins condReg:$cond, condZero:$z, GPR:$src, GPR:$base, GPR:$offset,
+           uimm1:$p),
+      (ins condReg:$cond, condZero:$z, GPR:$src, GPR:$base, uimm5:$offset,
+           uimm1:$p));
+  let Constraints = "$base_wb = $base";
+  let Inst{31-29} = creg;
+  let Inst{28} = z;
+  let Inst{27-23} = src;
+  let Inst{22-18} = base_wb;
+  let Inst{17-13} = offset;
+  let Inst{12-9} = Mode;
+  let Inst{8} = 0;
+  let Inst{7} = Side;
+  let Inst{6-2} = 0b11101;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+  let mayStore = 1;
+}
+
+multiclass C6UpdateWordMode<bits<4> Mode, bit RegisterOffset,
+                            string Addressing> {
+  def _D1 : C6UpdateLoadWord<0, RegisterOffset, Mode,
+      !strconcat("LDW.D1 ", Addressing, ",$dst ; p=$p")>;
+  def _D2 : C6UpdateLoadWord<1, RegisterOffset, Mode,
+      !strconcat("LDW.D2 ", Addressing, ",$dst ; p=$p")>;
+  def _D1_PRED : C6PredUpdateLoadWord<0, RegisterOffset, Mode,
+      !strconcat("$cond$z LDW.D1 ", Addressing, ",$dst ; p=$p")>;
+  def _D2_PRED : C6PredUpdateLoadWord<1, RegisterOffset, Mode,
+      !strconcat("$cond$z LDW.D2 ", Addressing, ",$dst ; p=$p")>;
+}
+
+multiclass C6UpdateStoreMode<bits<4> Mode, bit RegisterOffset,
+                             string Addressing> {
+  def _D1 : C6UpdateStoreWord<0, RegisterOffset, Mode,
+      !strconcat("STW.D1 $src,", Addressing, " ; p=$p")>;
+  def _D2 : C6UpdateStoreWord<1, RegisterOffset, Mode,
+      !strconcat("STW.D2 $src,", Addressing, " ; p=$p")>;
+  def _D1_PRED : C6PredUpdateStoreWord<0, RegisterOffset, Mode,
+      !strconcat("$cond$z STW.D1 $src,", Addressing, " ; p=$p")>;
+  def _D2_PRED : C6PredUpdateStoreWord<1, RegisterOffset, Mode,
+      !strconcat("$cond$z STW.D2 $src,", Addressing, " ; p=$p")>;
+}
+
+defm LDW_PREDEC : C6UpdateWordMode<0b1000, 0, "*--$base[$offset]">;
+defm LDW_PREINC : C6UpdateWordMode<0b1001, 0, "*++$base[$offset]">;
+defm LDW_POSTDEC : C6UpdateWordMode<0b1010, 0, "*$base--[$offset]">;
+defm LDW_POSTINC : C6UpdateWordMode<0b1011, 0, "*$base++[$offset]">;
+defm LDW_PREDEC_REG : C6UpdateWordMode<0b1100, 1, "*--$base[$offset]">;
+defm LDW_PREINC_REG : C6UpdateWordMode<0b1101, 1, "*++$base[$offset]">;
+defm LDW_POSTDEC_REG : C6UpdateWordMode<0b1110, 1, "*$base--[$offset]">;
+defm LDW_POSTINC_REG : C6UpdateWordMode<0b1111, 1, "*$base++[$offset]">;
+defm STW_PREDEC : C6UpdateStoreMode<0b1000, 0, "*--$base[$offset]">;
+defm STW_PREINC : C6UpdateStoreMode<0b1001, 0, "*++$base[$offset]">;
+defm STW_POSTDEC : C6UpdateStoreMode<0b1010, 0, "*$base--[$offset]">;
+defm STW_POSTINC : C6UpdateStoreMode<0b1011, 0, "*$base++[$offset]">;
+defm STW_PREDEC_REG : C6UpdateStoreMode<0b1100, 1, "*--$base[$offset]">;
+defm STW_PREINC_REG : C6UpdateStoreMode<0b1101, 1, "*++$base[$offset]">;
+defm STW_POSTDEC_REG : C6UpdateStoreMode<0b1110, 1, "*$base--[$offset]">;
+defm STW_POSTINC_REG : C6UpdateStoreMode<0b1111, 1, "*$base++[$offset]">;
+
 multiclass C6LoadMemForms<string Mnemonic, bits<5> Opcode> {
   def _D1 : C6LoadMem<0, 0, Opcode,
       !strconcat(Mnemonic, ".D1 *+$base[$offset],$dst ; p=$p")>;

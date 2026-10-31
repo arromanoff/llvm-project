@@ -121,6 +121,38 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(STH_D2, STH_D2_PRED);
     PREDICATED(STH_D1_REG, STH_D1_REG_PRED);
     PREDICATED(STH_D2_REG, STH_D2_REG_PRED);
+    PREDICATED(LDW_PREDEC_D1, LDW_PREDEC_D1_PRED);
+    PREDICATED(LDW_PREDEC_D2, LDW_PREDEC_D2_PRED);
+    PREDICATED(LDW_PREINC_D1, LDW_PREINC_D1_PRED);
+    PREDICATED(LDW_PREINC_D2, LDW_PREINC_D2_PRED);
+    PREDICATED(LDW_POSTDEC_D1, LDW_POSTDEC_D1_PRED);
+    PREDICATED(LDW_POSTDEC_D2, LDW_POSTDEC_D2_PRED);
+    PREDICATED(LDW_POSTINC_D1, LDW_POSTINC_D1_PRED);
+    PREDICATED(LDW_POSTINC_D2, LDW_POSTINC_D2_PRED);
+    PREDICATED(LDW_PREDEC_REG_D1, LDW_PREDEC_REG_D1_PRED);
+    PREDICATED(LDW_PREDEC_REG_D2, LDW_PREDEC_REG_D2_PRED);
+    PREDICATED(LDW_PREINC_REG_D1, LDW_PREINC_REG_D1_PRED);
+    PREDICATED(LDW_PREINC_REG_D2, LDW_PREINC_REG_D2_PRED);
+    PREDICATED(LDW_POSTDEC_REG_D1, LDW_POSTDEC_REG_D1_PRED);
+    PREDICATED(LDW_POSTDEC_REG_D2, LDW_POSTDEC_REG_D2_PRED);
+    PREDICATED(LDW_POSTINC_REG_D1, LDW_POSTINC_REG_D1_PRED);
+    PREDICATED(LDW_POSTINC_REG_D2, LDW_POSTINC_REG_D2_PRED);
+    PREDICATED(STW_PREDEC_D1, STW_PREDEC_D1_PRED);
+    PREDICATED(STW_PREDEC_D2, STW_PREDEC_D2_PRED);
+    PREDICATED(STW_PREINC_D1, STW_PREINC_D1_PRED);
+    PREDICATED(STW_PREINC_D2, STW_PREINC_D2_PRED);
+    PREDICATED(STW_POSTDEC_D1, STW_POSTDEC_D1_PRED);
+    PREDICATED(STW_POSTDEC_D2, STW_POSTDEC_D2_PRED);
+    PREDICATED(STW_POSTINC_D1, STW_POSTINC_D1_PRED);
+    PREDICATED(STW_POSTINC_D2, STW_POSTINC_D2_PRED);
+    PREDICATED(STW_PREDEC_REG_D1, STW_PREDEC_REG_D1_PRED);
+    PREDICATED(STW_PREDEC_REG_D2, STW_PREDEC_REG_D2_PRED);
+    PREDICATED(STW_PREINC_REG_D1, STW_PREINC_REG_D1_PRED);
+    PREDICATED(STW_PREINC_REG_D2, STW_PREINC_REG_D2_PRED);
+    PREDICATED(STW_POSTDEC_REG_D1, STW_POSTDEC_REG_D1_PRED);
+    PREDICATED(STW_POSTDEC_REG_D2, STW_POSTDEC_REG_D2_PRED);
+    PREDICATED(STW_POSTINC_REG_D1, STW_POSTINC_REG_D1_PRED);
+    PREDICATED(STW_POSTINC_REG_D2, STW_POSTINC_REG_D2_PRED);
   default:
     return ~0U;
   }
@@ -304,7 +336,9 @@ public:
       break;
     }
     const unsigned Mode = (Word >> 9) & 0xF;
-    if (KnownMemoryOpcode && (Mode == 1 || Mode == 5) &&
+    const bool UpdatesBase = Mode >= 8;
+    if (KnownMemoryOpcode &&
+        (Mode == 1 || Mode == 5 || (MemoryKind == 0 && UpdatesBase)) &&
         ((Word >> 8) & 1) == 0) {
       Predicate Pred;
       if (!decodePredicate(Word, Pred))
@@ -314,7 +348,7 @@ public:
       const unsigned DataReg = (Word >> 23) & 0x1F;
       const unsigned BaseReg = (Word >> 18) & 0x1F;
       const unsigned Offset = (Word >> 13) & 0x1F;
-      const bool RegisterOffset = Mode == 5;
+      const bool RegisterOffset = Mode == 5 || Mode >= 12;
       if (DataSideB != SideB || DataReg >= 16 || BaseReg >= 16 ||
           (RegisterOffset && Offset >= 16))
         return Fail;
@@ -339,9 +373,35 @@ public:
           {{TMS320::STH_D1, TMS320::STH_D1_REG},
            {TMS320::STH_D2, TMS320::STH_D2_REG}},
       };
-      unsigned Opcode = IsLoad
-                            ? LoadOpcodes[MemoryKind][SideB][RegisterOffset]
-                            : StoreOpcodes[MemoryKind][SideB][RegisterOffset];
+      static const unsigned UpdateLoadOpcodes[8][2] = {
+          {TMS320::LDW_PREDEC_D1, TMS320::LDW_PREDEC_D2},
+          {TMS320::LDW_PREINC_D1, TMS320::LDW_PREINC_D2},
+          {TMS320::LDW_POSTDEC_D1, TMS320::LDW_POSTDEC_D2},
+          {TMS320::LDW_POSTINC_D1, TMS320::LDW_POSTINC_D2},
+          {TMS320::LDW_PREDEC_REG_D1, TMS320::LDW_PREDEC_REG_D2},
+          {TMS320::LDW_PREINC_REG_D1, TMS320::LDW_PREINC_REG_D2},
+          {TMS320::LDW_POSTDEC_REG_D1, TMS320::LDW_POSTDEC_REG_D2},
+          {TMS320::LDW_POSTINC_REG_D1, TMS320::LDW_POSTINC_REG_D2},
+      };
+      static const unsigned UpdateStoreOpcodes[8][2] = {
+          {TMS320::STW_PREDEC_D1, TMS320::STW_PREDEC_D2},
+          {TMS320::STW_PREINC_D1, TMS320::STW_PREINC_D2},
+          {TMS320::STW_POSTDEC_D1, TMS320::STW_POSTDEC_D2},
+          {TMS320::STW_POSTINC_D1, TMS320::STW_POSTINC_D2},
+          {TMS320::STW_PREDEC_REG_D1, TMS320::STW_PREDEC_REG_D2},
+          {TMS320::STW_PREINC_REG_D1, TMS320::STW_PREINC_REG_D2},
+          {TMS320::STW_POSTDEC_REG_D1, TMS320::STW_POSTDEC_REG_D2},
+          {TMS320::STW_POSTINC_REG_D1, TMS320::STW_POSTINC_REG_D2},
+      };
+      const unsigned UpdateMode = Mode - 8;
+      unsigned Opcode;
+      if (UpdatesBase)
+        Opcode = IsLoad ? UpdateLoadOpcodes[UpdateMode][SideB]
+                        : UpdateStoreOpcodes[UpdateMode][SideB];
+      else
+        Opcode = IsLoad
+                     ? LoadOpcodes[MemoryKind][SideB][RegisterOffset]
+                     : StoreOpcodes[MemoryKind][SideB][RegisterOffset];
       if (Pred.Enabled)
         Opcode = getPredicatedOpcode(Opcode);
       if (Opcode == ~0U)
@@ -349,6 +409,8 @@ public:
       Inst.setOpcode(Opcode);
       if (IsLoad)
         Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, DataReg)));
+      if (UpdatesBase)
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, BaseReg)));
       if (Pred.Enabled) {
         Inst.addOperand(MCOperand::createReg(Pred.Reg));
         Inst.addOperand(MCOperand::createImm(Pred.IsZero));
