@@ -1,0 +1,27 @@
+# C67x+ register ADD and signed-immediate MVK encodings. Words were assembled
+# and checked with TI CGT 8.3.15 for silicon version 6727.
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# CHECK: ADD.L1 A1,A2,A3 ; p=0
+0x78 0x20 0x88 0x01
+
+# TI assembler's || packet syntax sets p=1 on the preceding instruction.
+# CHECK: ADD.L1 A1,A2,A3 ; p=1
+0x79 0x20 0x88 0x01
+
+# The side bit selects the B register file.
+# CHECK: ADD.L2 B1,B2,B3 ; p=0
+0x7A 0x20 0x88 0x01
+
+# X selects the register file opposite the destination for src2.
+# CHECK: ADD.L2X B1,A1,B2 ; p=0
+0x7A 0x30 0x04 0x01
+
+# CHECK: MVK.S1 4660,A4 ; p=0
+0x28 0x1A 0x09 0x02
+
+# CHECK: MVK.S1 4660,A4 ; p=1
+0x29 0x1A 0x09 0x02
+
+# CHECK: MVK.S2 4660,B4 ; p=0
+0x2A 0x1A 0x09 0x02

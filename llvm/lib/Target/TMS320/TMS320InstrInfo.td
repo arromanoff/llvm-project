@@ -1,7 +1,6 @@
 //===-- TMS320InstrInfo.td - C67x+ instructions ------------*- tablegen -*-===//
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 
 class C6Inst<string Mnemonic> : Instruction {
   field bits<32> Inst;
@@ -17,6 +16,8 @@ class C6Inst<string Mnemonic> : Instruction {
 }
 
 def uimm4 : Operand<i32>;
+def uimm1 : Operand<i32>;
+def simm16 : Operand<i32>;
 
 class C6Nop<bit Parallel, string Mnemonic> : C6Inst<Mnemonic> {
   bits<4> count;
@@ -35,6 +36,47 @@ def NOP : C6Nop<0, "NOP $count">;
 // packet. Keep a distinct opcode so MCInst/MachineInstr consumers do not lose
 // packet-boundary information when printing or transforming the instruction.
 def NOP_P : C6Nop<1, "NOP $count ; p=1 (next instruction is parallel)">;
+
+class C6MVK<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst;
+  bits<16> imm;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins simm16:$imm, uimm1:$p);
+  let Inst{31-28} = 0;
+  let Inst{27-23} = dst;
+  let Inst{22-7} = imm;
+  let Inst{6} = 0;
+  let Inst{5-2} = 0b1010;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+}
+
+def MVK_S1 : C6MVK<0, "MVK.S1 $imm,$dst ; p=$p">;
+def MVK_S2 : C6MVK<1, "MVK.S2 $imm,$dst ; p=$p">;
+
+class C6Add<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst;
+  bits<5> src1;
+  bits<5> src2;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins GPR:$src1, GPR:$src2, uimm1:$p);
+  let Inst{31-28} = 0;
+  let Inst{27-23} = dst;
+  let Inst{22-18} = src2;
+  let Inst{17-13} = src1;
+  let Inst{12} = Cross;
+  let Inst{11-5} = 0b0000011;
+  let Inst{4-2} = 0b110;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+}
+
+def ADD_L1 : C6Add<0, 0, "ADD.L1 $src1,$src2,$dst ; p=$p">;
+def ADD_L1X : C6Add<0, 1, "ADD.L1X $src1,$src2,$dst ; p=$p">;
+def ADD_L2 : C6Add<1, 0, "ADD.L2 $src1,$src2,$dst ; p=$p">;
+def ADD_L2X : C6Add<1, 1, "ADD.L2X $src1,$src2,$dst ; p=$p">;
 
 def TMS320InstrInfo : InstrInfo;
 def TMS320AsmWriter : AsmWriter {

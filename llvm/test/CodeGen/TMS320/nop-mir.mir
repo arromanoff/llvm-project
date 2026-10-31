@@ -10,8 +10,12 @@ body:             |
   bb.0:
     NOP_P 5
     NOP 1
+    $b2 = ADD_L2X $b1, $a1, 1
+    $a4 = MVK_S1 4660, 0
 ...
 
 # CHECK: name: nop_packet
 # CHECK: NOP_P 5
 # CHECK: NOP 1
+# CHECK: $b2 = ADD_L2X $b1, $a1, 1
+# CHECK: $a4 = MVK_S1 4660, 0
