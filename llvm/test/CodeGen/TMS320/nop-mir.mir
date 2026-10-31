@@ -22,6 +22,10 @@ body:             |
     $a4 = MVK_S1_PRED $a2, 0, 4660, 0
     B_S2X $a3, 0, 5
     B_S2_PRED $b0, 1, $b3, 0, 5
+    $a1 = LDW_D1 $a4, 3, 0
+    $b2 = LDW_D2_PRED $a1, 1, $b6, 7, 0
+    STW_D1 $a2, $a3, 5, 0
+    STW_D2_PRED $b1, 0, $b4, $b5, 9, 0
 ...
 
 # CHECK: name: nop_packet
@@ -38,3 +42,7 @@ body:             |
 # CHECK: $a4 = MVK_S1_PRED $a2, 0, 4660, 0
 # CHECK: B_S2X $a3, 0, 5
 # CHECK: B_S2_PRED $b0, 1, $b3, 0, 5
+# CHECK: $a1 = LDW_D1 $a4, 3, 0
+# CHECK: $b2 = LDW_D2_PRED $a1, 1, $b6, 7, 0
+# CHECK: STW_D1 $a2, $a3, 5, 0
+# CHECK: STW_D2_PRED $b1, 0, $b4, $b5, 9, 0

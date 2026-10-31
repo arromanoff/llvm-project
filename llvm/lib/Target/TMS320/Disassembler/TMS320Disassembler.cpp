@@ -89,6 +89,10 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(B_S2X, B_S2X_PRED);
     PREDICATED(B_S1_DISP, B_S1_DISP_PRED);
     PREDICATED(B_S2_DISP, B_S2_DISP_PRED);
+    PREDICATED(LDW_D1, LDW_D1_PRED);
+    PREDICATED(LDW_D2, LDW_D2_PRED);
+    PREDICATED(STW_D1, STW_D1_PRED);
+    PREDICATED(STW_D2, STW_D2_PRED);
   default:
     return ~0U;
   }
@@ -223,6 +227,47 @@ public:
       Inst.addOperand(MCOperand::createReg(
           decodeRegister(SideB ^ (Cross && !CrossSrc1), Src2)));
       Inst.addOperand(MCOperand::createImm(Parallel));
+      return Success;
+    }
+
+    // LDW/STW with a positive unsigned 5-bit constant word offset and no
+    // address-register update. This first slice supports the matching T1/T2
+    // data path; register offsets and the other address modes are not decoded.
+    const unsigned MemoryOpcode = (Word >> 2) & 0x1F;
+    if ((MemoryOpcode == 0b11001 || MemoryOpcode == 0b11101) &&
+        ((Word >> 9) & 0xF) == 1 && ((Word >> 8) & 1) == 0) {
+      Predicate Pred;
+      if (!decodePredicate(Word, Pred))
+        return Fail;
+      const bool SideB = (Word >> 7) & 1;
+      const bool DataSideB = (Word >> 1) & 1;
+      const unsigned DataReg = (Word >> 23) & 0x1F;
+      const unsigned BaseReg = (Word >> 18) & 0x1F;
+      if (DataSideB != SideB || DataReg >= 16 || BaseReg >= 16)
+        return Fail;
+
+      const bool IsLoad = MemoryOpcode == 0b11001;
+      unsigned Opcode;
+      if (IsLoad)
+        Opcode = SideB ? TMS320::LDW_D2 : TMS320::LDW_D1;
+      else
+        Opcode = SideB ? TMS320::STW_D2 : TMS320::STW_D1;
+      if (Pred.Enabled)
+        Opcode = getPredicatedOpcode(Opcode);
+      if (Opcode == ~0U)
+        return Fail;
+      Inst.setOpcode(Opcode);
+      if (IsLoad)
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, DataReg)));
+      if (Pred.Enabled) {
+        Inst.addOperand(MCOperand::createReg(Pred.Reg));
+        Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+      }
+      if (!IsLoad)
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, DataReg)));
+      Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, BaseReg)));
+      Inst.addOperand(MCOperand::createImm((Word >> 13) & 0x1F));
+      Inst.addOperand(MCOperand::createImm(Word & 1));
       return Success;
     }
 

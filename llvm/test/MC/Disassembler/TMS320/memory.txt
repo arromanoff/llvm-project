@@ -1,0 +1,16 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# TI CGT C67x+ vectors for matched .D1T1/.D2T2 word load/store paths.
+# CHECK: LDW.D1 *+A4[3],A1 ; p=0
+0x64 0x62 0x90 0x00
+# CHECK: LDW.D2 *+B6[7],B2 ; p=0
+0xe6 0xe2 0x18 0x01
+# CHECK: STW.D1 A2,*+A3[5] ; p=0
+0x74 0xa2 0x0c 0x01
+# CHECK: STW.D2 B4,*+B5[9] ; p=0
+0xf6 0x22 0x15 0x02
+# Predicates occupy the top nibble and do not change the memory fields.
+# CHECK: [B0] LDW.D1 *+A4[3],A1 ; p=0
+0x64 0x62 0x90 0x20
+# CHECK: [!B1] STW.D2 B4,*+B5[9] ; p=0
+0xf6 0x22 0x15 0x52
