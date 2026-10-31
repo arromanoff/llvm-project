@@ -17,6 +17,7 @@ class C6Inst<string Mnemonic> : Instruction {
 
 def uimm4 : Operand<i32>;
 def uimm1 : Operand<i32>;
+def uimm3 : Operand<i32>;
 def simm16 : Operand<i32>;
 
 class C6Nop<bit Parallel, string Mnemonic> : C6Inst<Mnemonic> {
@@ -77,6 +78,32 @@ def ADD_L1 : C6Add<0, 0, "ADD.L1 $src1,$src2,$dst ; p=$p">;
 def ADD_L1X : C6Add<0, 1, "ADD.L1X $src1,$src2,$dst ; p=$p">;
 def ADD_L2 : C6Add<1, 0, "ADD.L2 $src1,$src2,$dst ; p=$p">;
 def ADD_L2X : C6Add<1, 1, "ADD.L2X $src1,$src2,$dst ; p=$p">;
+
+class C6Branch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> src;
+  bits<1> p;
+  bits<3> delay = 5;
+  let InOperandList = (ins GPR:$src, uimm1:$p, uimm3:$delay);
+  let Inst{31-28} = 0;
+  let Inst{27-23} = 0;
+  let Inst{22-18} = src;
+  let Inst{17-13} = 0;
+  let Inst{12} = Cross;
+  let Inst{11-6} = 0b001101;
+  let Inst{5-2} = 0b1000;
+  let Inst{1} = 1;
+  let Inst{0} = p;
+  let isBranch = 1;
+  let isIndirectBranch = 1;
+  let isTerminator = 1;
+  let isBarrier = 1;
+  let hasDelaySlot = 1;
+}
+
+// Register branches have five delay-slot cycles on C67x+. hasDelaySlot records
+// branch status in the descriptor; the printer also calls out the full count.
+def B_S2 : C6Branch<0, "B.S2 $src ; p=$p, delay-slots=$delay">;
+def B_S2X : C6Branch<1, "B.S2X $src ; p=$p, delay-slots=$delay">;
 
 def TMS320InstrInfo : InstrInfo;
 def TMS320AsmWriter : AsmWriter {

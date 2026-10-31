@@ -2,12 +2,16 @@
 
 This target is an intentionally small initial decoding subset, not a general
 C6000 implementation. It recognizes little-endian C67x+ `NOP` counts 1 through
-9; register `ADD.L1/.L2` and cross-path `ADD.L1X/.L2X`; and signed 16-bit
-immediate `MVK.S1/.S2`. The A/B register files and the ADD cross-path selector
-are modeled for these forms. The p-bit is retained (as `NOP_P` for NOP, and an
-explicit operand for ADD/MVK). For example, `00 80 00 00` is `NOP 5`, while
+9; register `ADD.L1/.L2` and cross-path `ADD.L1X/.L2X`; signed 16-bit immediate
+`MVK.S1/.S2`; and register branches `B.S2/.S2X`. The A/B register files and the
+ADD/branch cross-path selectors are modeled. The p-bit is retained (as `NOP_P`
+for NOP, and an explicit operand for ADD/MVK/branch). For example,
+`00 80 00 00` is `NOP 5`, while
 `01 80 00 00` is `NOP 5` with p=1. Reserved encodings are rejected rather than
 interpreted using another C6000 generation's encoding.
+
+Register branches preserve the indirect register operand, p-bit, and five-cycle
+delay-slot count in MIR operands.
 
 The encoding was checked with TI CGT 8.3.15 `asm6x --silicon_version=6727`
 and `dis6x`; source-level `NOP 5` emits `00 80 00 00`, matching the documented
@@ -23,14 +27,12 @@ cd /home/alexander/projects/llvm-project-vcsir/llvm/test/MC/Disassembler/TMS320/
   --all --hex nop.obj
 ```
 
-The ADD/MVK encodings in `arithmetic-immediate.txt` use
-`Inputs/arithmetic-immediate.asm`, validated with the same `asm6x`/`dis6x`
-commands.
+The ADD/MVK and register-branch vectors in the disassembler tests use their
+corresponding sources under `Inputs/`, validated with the same TI tools.
 
-Not yet implemented: other arithmetic operations, loads/stores, branches/calls,
-conditional predicates, packet grouping beyond retaining the per-instruction
-p-bit, delay-slot semantics, big-endian objects, and relocations/symbolization.
-The target-machine layer is for
+Not yet implemented: other arithmetic operations, loads/stores, direct/call
+branches, conditional predicates, packet grouping beyond per-instruction p-bits,
+big-endian objects, and relocations/symbolization. The target-machine layer is for
 MCInst-to-MachineInstr/MIR representation only; it does not provide IR lowering
 or code generation. A neutral `MCInstrAnalysis` is registered because the
 existing MC-to-MIR converter requires one; branch analysis is not implemented

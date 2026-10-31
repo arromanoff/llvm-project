@@ -1,0 +1,13 @@
+# C67x+ register branch encodings. B has five delay-slot cycles.
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# CHECK: B.S2 B3 ; p=0, delay-slots=5
+0x62 0x03 0x0C 0x00
+
+# The X form reads the register from the opposite file.
+# CHECK: B.S2X A3 ; p=0, delay-slots=5
+0x62 0x13 0x0C 0x00
+
+# p=1 records that the next encoded instruction is in the same packet.
+# CHECK: B.S2 B3 ; p=1, delay-slots=5
+0x63 0x03 0x0C 0x00

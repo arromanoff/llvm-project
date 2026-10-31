@@ -88,6 +88,20 @@ public:
       return Success;
     }
 
+    // Register branch on .S2. Preserve the source, p-bit, and fixed five-cycle
+    // delay-slot count for MachineInstr/MIR consumers.
+    if ((Word & 0xFF83EFFE) == 0x362) {
+      const unsigned Src = (Word >> 18) & 0x1F;
+      if (Src >= 16)
+        return Fail;
+      const bool Cross = (Word >> 12) & 1;
+      Inst.setOpcode(Cross ? TMS320::B_S2X : TMS320::B_S2);
+      Inst.addOperand(MCOperand::createReg(decodeRegister(!Cross, Src)));
+      Inst.addOperand(MCOperand::createImm(Word & 1));
+      Inst.addOperand(MCOperand::createImm(5));
+      return Success;
+    }
+
     return Fail;
   }
 };
