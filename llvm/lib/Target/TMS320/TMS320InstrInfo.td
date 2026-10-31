@@ -324,46 +324,53 @@ def B_S2_DISP_PRED : C6PredBranchDisp<
   let Inst{1} = 1;
 }
 
-class C6LoadWord<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+class C6LoadMem<bit Side, bit RegisterOffset, bits<5> Opcode,
+                string Mnemonic> : C6Inst<Mnemonic> {
   bits<5> dst;
   bits<5> base;
   bits<5> offset;
   bits<1> p;
   let OutOperandList = (outs GPR:$dst);
-  let InOperandList = (ins GPR:$base, uimm5:$offset, uimm1:$p);
+  let InOperandList = !if(RegisterOffset,
+      (ins GPR:$base, GPR:$offset, uimm1:$p),
+      (ins GPR:$base, uimm5:$offset, uimm1:$p));
   let Inst{31-28} = 0;
   let Inst{27-23} = dst;
   let Inst{22-18} = base;
   let Inst{17-13} = offset;
-  let Inst{12-9} = 0b0001;
+  let Inst{12-9} = !if(RegisterOffset, 0b0101, 0b0001);
   let Inst{8} = 0;
   let Inst{7} = Side;
-  let Inst{6-2} = 0b11001;
+  let Inst{6-2} = Opcode;
   let Inst{1} = 0;
   let Inst{0} = p;
   let mayLoad = 1;
 }
 
-class C6StoreWord<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+class C6StoreMem<bit Side, bit RegisterOffset, bits<5> Opcode,
+                 string Mnemonic> : C6Inst<Mnemonic> {
   bits<5> src;
   bits<5> base;
   bits<5> offset;
   bits<1> p;
-  let InOperandList = (ins GPR:$src, GPR:$base, uimm5:$offset, uimm1:$p);
+  let InOperandList = !if(RegisterOffset,
+      (ins GPR:$src, GPR:$base, GPR:$offset, uimm1:$p),
+      (ins GPR:$src, GPR:$base, uimm5:$offset, uimm1:$p));
   let Inst{31-28} = 0;
   let Inst{27-23} = src;
   let Inst{22-18} = base;
   let Inst{17-13} = offset;
-  let Inst{12-9} = 0b0001;
+  let Inst{12-9} = !if(RegisterOffset, 0b0101, 0b0001);
   let Inst{8} = 0;
   let Inst{7} = Side;
-  let Inst{6-2} = 0b11101;
+  let Inst{6-2} = Opcode;
   let Inst{1} = Side;
   let Inst{0} = p;
   let mayStore = 1;
 }
 
-class C6PredLoadWord<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+class C6PredLoadMem<bit Side, bit RegisterOffset, bits<5> Opcode,
+                    string Mnemonic> : C6Inst<Mnemonic> {
   bits<3> creg;
   bits<1> z;
   bits<5> dst;
@@ -371,57 +378,104 @@ class C6PredLoadWord<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
   bits<5> offset;
   bits<1> p;
   let OutOperandList = (outs GPR:$dst);
-  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$base,
-                           uimm5:$offset, uimm1:$p);
+  let InOperandList = !if(RegisterOffset,
+      (ins condReg:$cond, condZero:$z, GPR:$base, GPR:$offset, uimm1:$p),
+      (ins condReg:$cond, condZero:$z, GPR:$base, uimm5:$offset, uimm1:$p));
   let Inst{31-29} = creg;
   let Inst{28} = z;
   let Inst{27-23} = dst;
   let Inst{22-18} = base;
   let Inst{17-13} = offset;
-  let Inst{12-9} = 0b0001;
+  let Inst{12-9} = !if(RegisterOffset, 0b0101, 0b0001);
   let Inst{8} = 0;
   let Inst{7} = Side;
-  let Inst{6-2} = 0b11001;
+  let Inst{6-2} = Opcode;
   let Inst{1} = 0;
   let Inst{0} = p;
   let mayLoad = 1;
 }
 
-class C6PredStoreWord<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+class C6PredStoreMem<bit Side, bit RegisterOffset, bits<5> Opcode,
+                     string Mnemonic> : C6Inst<Mnemonic> {
   bits<3> creg;
   bits<1> z;
   bits<5> src;
   bits<5> base;
   bits<5> offset;
   bits<1> p;
-  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src,
-                           GPR:$base, uimm5:$offset, uimm1:$p);
+  let InOperandList = !if(RegisterOffset,
+      (ins condReg:$cond, condZero:$z, GPR:$src, GPR:$base, GPR:$offset,
+           uimm1:$p),
+      (ins condReg:$cond, condZero:$z, GPR:$src, GPR:$base, uimm5:$offset,
+           uimm1:$p));
   let Inst{31-29} = creg;
   let Inst{28} = z;
   let Inst{27-23} = src;
   let Inst{22-18} = base;
   let Inst{17-13} = offset;
-  let Inst{12-9} = 0b0001;
+  let Inst{12-9} = !if(RegisterOffset, 0b0101, 0b0001);
   let Inst{8} = 0;
   let Inst{7} = Side;
-  let Inst{6-2} = 0b11101;
+  let Inst{6-2} = Opcode;
   let Inst{1} = Side;
   let Inst{0} = p;
   let mayStore = 1;
 }
 
-def LDW_D1 : C6LoadWord<0, "LDW.D1 *+$base[$offset],$dst ; p=$p">;
-def LDW_D2 : C6LoadWord<1, "LDW.D2 *+$base[$offset],$dst ; p=$p">;
-def STW_D1 : C6StoreWord<0, "STW.D1 $src,*+$base[$offset] ; p=$p">;
-def STW_D2 : C6StoreWord<1, "STW.D2 $src,*+$base[$offset] ; p=$p">;
-def LDW_D1_PRED : C6PredLoadWord<0,
-    "$cond$z LDW.D1 *+$base[$offset],$dst ; p=$p">;
-def LDW_D2_PRED : C6PredLoadWord<1,
-    "$cond$z LDW.D2 *+$base[$offset],$dst ; p=$p">;
-def STW_D1_PRED : C6PredStoreWord<0,
-    "$cond$z STW.D1 $src,*+$base[$offset] ; p=$p">;
-def STW_D2_PRED : C6PredStoreWord<1,
-    "$cond$z STW.D2 $src,*+$base[$offset] ; p=$p">;
+multiclass C6LoadMemForms<string Mnemonic, bits<5> Opcode> {
+  def _D1 : C6LoadMem<0, 0, Opcode,
+      !strconcat(Mnemonic, ".D1 *+$base[$offset],$dst ; p=$p")>;
+  def _D2 : C6LoadMem<1, 0, Opcode,
+      !strconcat(Mnemonic, ".D2 *+$base[$offset],$dst ; p=$p")>;
+  def _D1_REG : C6LoadMem<0, 1, Opcode,
+      !strconcat(Mnemonic, ".D1 *+$base[$offset],$dst ; p=$p")>;
+  def _D2_REG : C6LoadMem<1, 1, Opcode,
+      !strconcat(Mnemonic, ".D2 *+$base[$offset],$dst ; p=$p")>;
+  def _D1_PRED : C6PredLoadMem<0, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D1 *+$base[$offset],$dst ; p=$p")>;
+  def _D2_PRED : C6PredLoadMem<1, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 *+$base[$offset],$dst ; p=$p")>;
+  def _D1_REG_PRED : C6PredLoadMem<0, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D1 *+$base[$offset],$dst ; p=$p")>;
+  def _D2_REG_PRED : C6PredLoadMem<1, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 *+$base[$offset],$dst ; p=$p")>;
+}
+
+multiclass C6StoreMemForms<string Mnemonic, bits<5> Opcode> {
+  def _D1 : C6StoreMem<0, 0, Opcode,
+      !strconcat(Mnemonic, ".D1 $src,*+$base[$offset] ; p=$p")>;
+  def _D2 : C6StoreMem<1, 0, Opcode,
+      !strconcat(Mnemonic, ".D2 $src,*+$base[$offset] ; p=$p")>;
+  def _D1_REG : C6StoreMem<0, 1, Opcode,
+      !strconcat(Mnemonic, ".D1 $src,*+$base[$offset] ; p=$p")>;
+  def _D2_REG : C6StoreMem<1, 1, Opcode,
+      !strconcat(Mnemonic, ".D2 $src,*+$base[$offset] ; p=$p")>;
+  def _D1_PRED : C6PredStoreMem<0, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D1 $src,*+$base[$offset] ; p=$p")>;
+  def _D2_PRED : C6PredStoreMem<1, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 $src,*+$base[$offset] ; p=$p")>;
+  def _D1_REG_PRED : C6PredStoreMem<0, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D1 $src,*+$base[$offset] ; p=$p")>;
+  def _D2_REG_PRED : C6PredStoreMem<1, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 $src,*+$base[$offset] ; p=$p")>;
+}
+
+defm LDW : C6LoadMemForms<"LDW", 0b11001>;
+defm LDB : C6LoadMemForms<"LDB", 0b01001>;
+defm LDBU : C6LoadMemForms<"LDBU", 0b00101>;
+defm LDH : C6LoadMemForms<"LDH", 0b10001>;
+defm LDHU : C6LoadMemForms<"LDHU", 0b00001>;
+defm STW : C6StoreMemForms<"STW", 0b11101>;
+defm STB : C6StoreMemForms<"STB", 0b01101>;
+defm STH : C6StoreMemForms<"STH", 0b10101>;
 
 class C6PredBranch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
   bits<3> creg;

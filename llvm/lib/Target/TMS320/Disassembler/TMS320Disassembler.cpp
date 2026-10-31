@@ -91,8 +91,36 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(B_S2_DISP, B_S2_DISP_PRED);
     PREDICATED(LDW_D1, LDW_D1_PRED);
     PREDICATED(LDW_D2, LDW_D2_PRED);
+    PREDICATED(LDW_D1_REG, LDW_D1_REG_PRED);
+    PREDICATED(LDW_D2_REG, LDW_D2_REG_PRED);
     PREDICATED(STW_D1, STW_D1_PRED);
     PREDICATED(STW_D2, STW_D2_PRED);
+    PREDICATED(STW_D1_REG, STW_D1_REG_PRED);
+    PREDICATED(STW_D2_REG, STW_D2_REG_PRED);
+    PREDICATED(LDB_D1, LDB_D1_PRED);
+    PREDICATED(LDB_D2, LDB_D2_PRED);
+    PREDICATED(LDB_D1_REG, LDB_D1_REG_PRED);
+    PREDICATED(LDB_D2_REG, LDB_D2_REG_PRED);
+    PREDICATED(LDBU_D1, LDBU_D1_PRED);
+    PREDICATED(LDBU_D2, LDBU_D2_PRED);
+    PREDICATED(LDBU_D1_REG, LDBU_D1_REG_PRED);
+    PREDICATED(LDBU_D2_REG, LDBU_D2_REG_PRED);
+    PREDICATED(LDH_D1, LDH_D1_PRED);
+    PREDICATED(LDH_D2, LDH_D2_PRED);
+    PREDICATED(LDH_D1_REG, LDH_D1_REG_PRED);
+    PREDICATED(LDH_D2_REG, LDH_D2_REG_PRED);
+    PREDICATED(LDHU_D1, LDHU_D1_PRED);
+    PREDICATED(LDHU_D2, LDHU_D2_PRED);
+    PREDICATED(LDHU_D1_REG, LDHU_D1_REG_PRED);
+    PREDICATED(LDHU_D2_REG, LDHU_D2_REG_PRED);
+    PREDICATED(STB_D1, STB_D1_PRED);
+    PREDICATED(STB_D2, STB_D2_PRED);
+    PREDICATED(STB_D1_REG, STB_D1_REG_PRED);
+    PREDICATED(STB_D2_REG, STB_D2_REG_PRED);
+    PREDICATED(STH_D1, STH_D1_PRED);
+    PREDICATED(STH_D2, STH_D2_PRED);
+    PREDICATED(STH_D1_REG, STH_D1_REG_PRED);
+    PREDICATED(STH_D2_REG, STH_D2_REG_PRED);
   default:
     return ~0U;
   }
@@ -230,12 +258,54 @@ public:
       return Success;
     }
 
-    // LDW/STW with a positive unsigned 5-bit constant word offset and no
-    // address-register update. This first slice supports the matching T1/T2
-    // data path; register offsets and the other address modes are not decoded.
+    // Loads and stores with a positive offset and no address-register update.
+    // Mode 1 selects a 5-bit constant; mode 5 selects an offset register.
     const unsigned MemoryOpcode = (Word >> 2) & 0x1F;
-    if ((MemoryOpcode == 0b11001 || MemoryOpcode == 0b11101) &&
-        ((Word >> 9) & 0xF) == 1 && ((Word >> 8) & 1) == 0) {
+    unsigned MemoryKind;
+    bool IsLoad;
+    bool KnownMemoryOpcode = true;
+    switch (MemoryOpcode) {
+    case 0b11001: // LDW
+      MemoryKind = 0;
+      IsLoad = true;
+      break;
+    case 0b01001: // LDB
+      MemoryKind = 1;
+      IsLoad = true;
+      break;
+    case 0b00101: // LDBU
+      MemoryKind = 2;
+      IsLoad = true;
+      break;
+    case 0b10001: // LDH
+      MemoryKind = 3;
+      IsLoad = true;
+      break;
+    case 0b00001: // LDHU
+      MemoryKind = 4;
+      IsLoad = true;
+      break;
+    case 0b11101: // STW
+      MemoryKind = 0;
+      IsLoad = false;
+      break;
+    case 0b01101: // STB
+      MemoryKind = 1;
+      IsLoad = false;
+      break;
+    case 0b10101: // STH
+      MemoryKind = 2;
+      IsLoad = false;
+      break;
+    default:
+      KnownMemoryOpcode = false;
+      MemoryKind = 0;
+      IsLoad = false;
+      break;
+    }
+    const unsigned Mode = (Word >> 9) & 0xF;
+    if (KnownMemoryOpcode && (Mode == 1 || Mode == 5) &&
+        ((Word >> 8) & 1) == 0) {
       Predicate Pred;
       if (!decodePredicate(Word, Pred))
         return Fail;
@@ -243,15 +313,35 @@ public:
       const bool DataSideB = (Word >> 1) & 1;
       const unsigned DataReg = (Word >> 23) & 0x1F;
       const unsigned BaseReg = (Word >> 18) & 0x1F;
-      if (DataSideB != SideB || DataReg >= 16 || BaseReg >= 16)
+      const unsigned Offset = (Word >> 13) & 0x1F;
+      const bool RegisterOffset = Mode == 5;
+      if (DataSideB != SideB || DataReg >= 16 || BaseReg >= 16 ||
+          (RegisterOffset && Offset >= 16))
         return Fail;
 
-      const bool IsLoad = MemoryOpcode == 0b11001;
-      unsigned Opcode;
-      if (IsLoad)
-        Opcode = SideB ? TMS320::LDW_D2 : TMS320::LDW_D1;
-      else
-        Opcode = SideB ? TMS320::STW_D2 : TMS320::STW_D1;
+      static const unsigned LoadOpcodes[5][2][2] = {
+          {{TMS320::LDW_D1, TMS320::LDW_D1_REG},
+           {TMS320::LDW_D2, TMS320::LDW_D2_REG}},
+          {{TMS320::LDB_D1, TMS320::LDB_D1_REG},
+           {TMS320::LDB_D2, TMS320::LDB_D2_REG}},
+          {{TMS320::LDBU_D1, TMS320::LDBU_D1_REG},
+           {TMS320::LDBU_D2, TMS320::LDBU_D2_REG}},
+          {{TMS320::LDH_D1, TMS320::LDH_D1_REG},
+           {TMS320::LDH_D2, TMS320::LDH_D2_REG}},
+          {{TMS320::LDHU_D1, TMS320::LDHU_D1_REG},
+           {TMS320::LDHU_D2, TMS320::LDHU_D2_REG}},
+      };
+      static const unsigned StoreOpcodes[3][2][2] = {
+          {{TMS320::STW_D1, TMS320::STW_D1_REG},
+           {TMS320::STW_D2, TMS320::STW_D2_REG}},
+          {{TMS320::STB_D1, TMS320::STB_D1_REG},
+           {TMS320::STB_D2, TMS320::STB_D2_REG}},
+          {{TMS320::STH_D1, TMS320::STH_D1_REG},
+           {TMS320::STH_D2, TMS320::STH_D2_REG}},
+      };
+      unsigned Opcode = IsLoad
+                            ? LoadOpcodes[MemoryKind][SideB][RegisterOffset]
+                            : StoreOpcodes[MemoryKind][SideB][RegisterOffset];
       if (Pred.Enabled)
         Opcode = getPredicatedOpcode(Opcode);
       if (Opcode == ~0U)
@@ -266,7 +356,9 @@ public:
       if (!IsLoad)
         Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, DataReg)));
       Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, BaseReg)));
-      Inst.addOperand(MCOperand::createImm((Word >> 13) & 0x1F));
+      Inst.addOperand(RegisterOffset
+                          ? MCOperand::createReg(decodeRegister(SideB, Offset))
+                          : MCOperand::createImm(Offset));
       Inst.addOperand(MCOperand::createImm(Word & 1));
       return Success;
     }
