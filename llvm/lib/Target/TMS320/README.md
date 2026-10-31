@@ -3,11 +3,12 @@
 This target is an intentionally small initial decoding subset, not a general
 C6000 implementation. It recognizes little-endian C67x+ `NOP` counts 1 through
 9; register `ADD`, `SUB`, `AND`, `OR`, `XOR`, and `MV` in the `.L` units;
-cross-path forms; signed 16-bit immediate `MVK.S1/.S2`; and register branches
-`B.S2/.S2X`. The A/B register files and cross-path selectors are modeled. The
-p-bit is retained (as `NOP_P` for NOP, and an explicit operand for the other
-decoded forms). Conditional forms using B0/B1/B2/A1/A2 are represented with an
-explicit predicate-register use and zero/nonzero test bit. For example,
+cross-path forms; signed 16-bit immediate `MVK.S1/.S2`; register branches
+`B.S2/.S2X`; and direct displacement branches `B.S1/.S2`. The A/B register
+files and cross-path selectors are modeled. The p-bit is retained (as `NOP_P`
+for NOP, and an explicit operand for the other decoded forms). Conditional
+forms using B0/B1/B2/A1/A2 are represented with an explicit predicate-register
+use and zero/nonzero test bit. For example,
 `00 80 00 00` is `NOP 5`, while
 `01 80 00 00` is `NOP 5` with p=1. Reserved encodings are rejected rather than
 interpreted using another C6000 generation's encoding.
@@ -16,8 +17,9 @@ For supported predicated forms, MIR carries the condition register and zero-test
 bit as operands: `creg` selects B0, B1, B2, A1, or A2; `z=0` tests nonzero and
 `z=1` tests zero.
 
-Register branches preserve the indirect register operand, p-bit, and five-cycle
-delay-slot count in MIR operands.
+Register and direct branches preserve their source/displacement, p-bit, and
+five-cycle delay-slot count in MIR operands. Direct targets use the TI-defined
+PCE1 (32-byte fetch-packet base) convention.
 
 The encoding was checked with TI CGT 8.3.15 `asm6x --silicon_version=6727`
 and `dis6x`; source-level `NOP 5` emits `00 80 00 00`, matching the documented
@@ -35,13 +37,14 @@ cd /home/alexander/projects/llvm-project-vcsir/llvm/test/MC/Disassembler/TMS320/
 
 The ADD/MVK, register-branch, and conditional vectors in the disassembler tests
 use their corresponding sources under `Inputs/`, validated with the same TI
-tools.
+tools. Direct branch displacements are sign-extended 21-bit word offsets from
+the 32-byte fetch-packet base (PCE1), then scaled by four.
 
-Not yet implemented: other arithmetic operations, loads/stores, direct/call
-branches, predicates on unsupported instructions, packet grouping beyond
-per-instruction p-bits, big-endian objects, and relocations/symbolization. The
+Not yet implemented: other arithmetic operations, loads/stores, calls,
+predicates on unsupported instructions, packet grouping beyond per-instruction
+p-bits, big-endian objects, and relocations/symbolization. The
 target-machine layer is for
 MCInst-to-MachineInstr/MIR representation only; it does not provide IR lowering
-or code generation. A neutral `MCInstrAnalysis` is registered because the
-existing MC-to-MIR converter requires one; branch analysis is not implemented
-yet. Do not infer that unrecognized words are invalid on a real C672x.
+or code generation. `MCInstrAnalysis` evaluates direct branches using the
+fetch-packet base; indirect branch targets remain unknown. Do not infer that
+unrecognized words are invalid on a real C672x.

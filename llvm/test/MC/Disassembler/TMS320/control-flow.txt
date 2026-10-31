@@ -1,6 +1,16 @@
 # C67x+ register branch encodings. B has five delay-slot cycles.
 # RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
 
+# PCE1-relative branch displacement, encoded in instruction words.
+# CHECK: B.S1 0x00000008 ; p=0, delay-slots=5
+0x10 0x01 0x00 0x00
+# CHECK: B.S2 0x00000000 ; p=0, delay-slots=5
+0x12 0x00 0x00 0x00
+# CHECK: [B0] B.S1 0x00000008 ; p=0, delay-slots=5
+0x10 0x01 0x00 0x20
+# CHECK: B.S1 0xfffffffc ; p=0, delay-slots=5
+0x90 0xff 0xff 0x0f
+
 # CHECK: B.S2 B3 ; p=0, delay-slots=5
 0x62 0x03 0x0C 0x00
 

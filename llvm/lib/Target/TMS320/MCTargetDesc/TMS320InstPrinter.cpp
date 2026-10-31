@@ -9,6 +9,7 @@
 #include "llvm/MC/MCSubtargetInfo.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/Format.h"
+#include "llvm/Support/MathExtras.h"
 
 using namespace llvm;
 
@@ -30,6 +31,22 @@ void TMS320InstPrinter::printOperand(const MCInst *MI, unsigned OpNo,
     MAI.printExpr(OS, *Op.getExpr());
   else
     llvm_unreachable("unsupported TMS320 MC operand");
+}
+
+void TMS320InstPrinter::printOperand(const MCInst *MI, uint64_t Address,
+                                     unsigned OpNo, raw_ostream &OS) {
+  if (MI->getOpcode() == TMS320::B_S1_DISP ||
+      MI->getOpcode() == TMS320::B_S2_DISP ||
+      MI->getOpcode() == TMS320::B_S1_DISP_PRED ||
+      MI->getOpcode() == TMS320::B_S2_DISP_PRED) {
+    const int64_t Displacement =
+        SignExtend64<21>(MI->getOperand(OpNo).getImm());
+    const uint64_t Target = static_cast<uint32_t>(
+        static_cast<int64_t>(Address & ~uint64_t(31)) + Displacement * 4);
+    OS << format_hex(Target, 10);
+    return;
+  }
+  printOperand(MI, OpNo, OS);
 }
 
 void TMS320InstPrinter::printConditionOperand(const MCInst *MI, int OpNo,

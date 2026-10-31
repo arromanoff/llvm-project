@@ -19,6 +19,9 @@ def uimm4 : Operand<i32>;
 def uimm1 : Operand<i32>;
 def uimm3 : Operand<i32>;
 def simm16 : Operand<i32>;
+def brtarget : Operand<OtherVT> {
+  let OperandType = "OPERAND_PCREL";
+}
 def condReg : Operand<i32> {
   let PrintMethod = "printConditionOperand";
   let MIOperandInfo = (ops GPR);
@@ -265,7 +268,7 @@ class C6Branch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
   let isBranch = 1;
   let isIndirectBranch = 1;
   let isTerminator = 1;
-  let isBarrier = 1;
+  let isBarrier = 0;
   let hasDelaySlot = 1;
 }
 
@@ -273,6 +276,52 @@ class C6Branch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
 // branch status in the descriptor; the printer also calls out the full count.
 def B_S2 : C6Branch<0, "B.S2 $src ; p=$p, delay-slots=$delay">;
 def B_S2X : C6Branch<1, "B.S2X $src ; p=$p, delay-slots=$delay">;
+
+class C6BranchDisp<string Mnemonic> : C6Inst<Mnemonic> {
+  bits<21> target;
+  bits<1> p;
+  bits<3> delay = 5;
+  let InOperandList = (ins uimm1:$p, uimm3:$delay, brtarget:$target);
+  let Inst{31-28} = 0;
+  let Inst{27-7} = target;
+  let Inst{6-2} = 0b00100;
+  let Inst{1} = 0;
+  let Inst{0} = p;
+  let isBranch = 1;
+  let isTerminator = 1;
+  let isBarrier = 1;
+  let hasDelaySlot = 1;
+}
+
+class C6PredBranchDisp<string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg;
+  bits<1> z;
+  bits<21> target;
+  bits<1> p;
+  bits<3> delay = 5;
+  let InOperandList = (ins condReg:$cond, condZero:$z, uimm1:$p,
+                           uimm3:$delay, brtarget:$target);
+  let Inst{31-29} = creg;
+  let Inst{28} = z;
+  let Inst{27-7} = target;
+  let Inst{6-2} = 0b00100;
+  let Inst{1} = 0;
+  let Inst{0} = p;
+  let isBranch = 1;
+  let isTerminator = 1;
+  let hasDelaySlot = 1;
+}
+
+def B_S1_DISP : C6BranchDisp<"B.S1 $target ; p=$p, delay-slots=$delay">;
+def B_S2_DISP : C6BranchDisp<"B.S2 $target ; p=$p, delay-slots=$delay"> {
+  let Inst{1} = 1;
+}
+def B_S1_DISP_PRED : C6PredBranchDisp<
+    "$cond$z B.S1 $target ; p=$p, delay-slots=$delay">;
+def B_S2_DISP_PRED : C6PredBranchDisp<
+    "$cond$z B.S2 $target ; p=$p, delay-slots=$delay"> {
+  let Inst{1} = 1;
+}
 
 class C6PredBranch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
   bits<3> creg;

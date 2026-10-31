@@ -25,6 +25,8 @@ public:
 
 private:
   void printOperand(const MCInst *MI, unsigned OpNo, raw_ostream &OS);
+  void printOperand(const MCInst *MI, uint64_t Address, unsigned OpNo,
+                    raw_ostream &OS);
 };
 } // namespace llvm
 #endif

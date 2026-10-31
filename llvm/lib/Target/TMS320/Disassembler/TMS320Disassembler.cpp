@@ -9,6 +9,7 @@
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Support/Compiler.h"
 #include "llvm/Support/Endian.h"
+#include "llvm/Support/MathExtras.h"
 
 using namespace llvm;
 
@@ -86,6 +87,8 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(MV_L2X, MV_L2X_PRED);
     PREDICATED(B_S2, B_S2_PRED);
     PREDICATED(B_S2X, B_S2X_PRED);
+    PREDICATED(B_S1_DISP, B_S1_DISP_PRED);
+    PREDICATED(B_S2_DISP, B_S2_DISP_PRED);
   default:
     return ~0U;
   }
@@ -223,7 +226,29 @@ public:
       return Success;
     }
 
-    // Register branch on .S2. Preserve the source, p-bit, and fixed five-cycle
+    // Direct displacement branch. Keep the signed cst21 in word units; the
+    // MC instruction analysis resolves it from the fetch-packet base.
+    if ((Word & 0x7C) == 0x10) {
+      Predicate Pred;
+      if (!decodePredicate(Word, Pred))
+        return Fail;
+      const bool SideB = (Word >> 1) & 1;
+      unsigned Opcode = SideB ? TMS320::B_S2_DISP : TMS320::B_S1_DISP;
+      if (Pred.Enabled)
+        Opcode = getPredicatedOpcode(Opcode);
+      Inst.setOpcode(Opcode);
+      if (Pred.Enabled) {
+        Inst.addOperand(MCOperand::createReg(Pred.Reg));
+        Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+      }
+      Inst.addOperand(MCOperand::createImm(Word & 1));
+      Inst.addOperand(MCOperand::createImm(5));
+      Inst.addOperand(MCOperand::createImm(
+          SignExtend64<21>((Word >> 7) & 0x1FFFFF)));
+      return Success;
+    }
+
+    // Register branch on .S2. Preserve the source, p-bit, and five-cycle
     // delay-slot count for MachineInstr/MIR consumers.
     if ((Word & 0x0F83EFFE) == 0x362) {
       Predicate Pred;

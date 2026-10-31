@@ -8,11 +8,13 @@
 #include "llvm/MC/MCAsmInfo.h"
 #include "llvm/MC/MCAsmInfoELF.h"
 #include "llvm/MC/MCInstrAnalysis.h"
+#include "llvm/MC/MCInst.h"
 #include "llvm/MC/MCInstrInfo.h"
 #include "llvm/MC/MCRegisterInfo.h"
 #include "llvm/MC/MCSubtargetInfo.h"
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Support/Compiler.h"
+#include "llvm/Support/MathExtras.h"
 
 using namespace llvm;
 
@@ -48,6 +50,44 @@ class TMS320MCInstrAnalysis final : public MCInstrAnalysis {
 public:
   explicit TMS320MCInstrAnalysis(const MCInstrInfo *Info)
       : MCInstrAnalysis(Info) {}
+
+  bool isConditionalBranch(const MCInst &Inst) const override {
+    if (Inst.getOpcode() == TMS320::B_S2_PRED ||
+        Inst.getOpcode() == TMS320::B_S2X_PRED)
+      return true;
+    return MCInstrAnalysis::isConditionalBranch(Inst);
+  }
+
+  bool isUnconditionalBranch(const MCInst &Inst) const override {
+    if (Inst.getOpcode() == TMS320::B_S2 ||
+        Inst.getOpcode() == TMS320::B_S2X)
+      return true;
+    return MCInstrAnalysis::isUnconditionalBranch(Inst);
+  }
+
+  bool evaluateBranch(const MCInst &Inst, uint64_t Address, uint64_t,
+                      uint64_t &Target) const override {
+    unsigned ImmOp;
+    switch (Inst.getOpcode()) {
+    case TMS320::B_S1_DISP:
+    case TMS320::B_S2_DISP:
+      ImmOp = 2;
+      break;
+    case TMS320::B_S1_DISP_PRED:
+    case TMS320::B_S2_DISP_PRED:
+      ImmOp = 4;
+      break;
+    default:
+      return false;
+    }
+
+    const int64_t Displacement =
+        SignExtend64<21>(Inst.getOperand(ImmOp).getImm());
+    const uint64_t PCE1 = Address & ~uint64_t(31);
+    Target = static_cast<uint32_t>(static_cast<int64_t>(PCE1) +
+                                   Displacement * 4);
+    return true;
+  }
 };
 
 MCInstrAnalysis *createTMS320MCInstrAnalysis(const MCInstrInfo *Info) {
