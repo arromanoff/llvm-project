@@ -19,6 +19,13 @@ def uimm4 : Operand<i32>;
 def uimm1 : Operand<i32>;
 def uimm3 : Operand<i32>;
 def simm16 : Operand<i32>;
+def condReg : Operand<i32> {
+  let PrintMethod = "printConditionOperand";
+  let MIOperandInfo = (ops GPR);
+}
+def condZero : Operand<i32> {
+  let PrintMethod = "printHiddenOperand";
+}
 
 class C6Nop<bit Parallel, string Mnemonic> : C6Inst<Mnemonic> {
   bits<4> count;
@@ -55,6 +62,28 @@ class C6MVK<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
 
 def MVK_S1 : C6MVK<0, "MVK.S1 $imm,$dst ; p=$p">;
 def MVK_S2 : C6MVK<1, "MVK.S2 $imm,$dst ; p=$p">;
+
+class C6PredMVK<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg;
+  bits<1> z;
+  bits<5> dst;
+  bits<16> imm;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, simm16:$imm,
+                           uimm1:$p);
+  let Inst{31-29} = creg;
+  let Inst{28} = z;
+  let Inst{27-23} = dst;
+  let Inst{22-7} = imm;
+  let Inst{6} = 0;
+  let Inst{5-2} = 0b1010;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+}
+
+def MVK_S1_PRED : C6PredMVK<0, "$cond$z MVK.S1 $imm,$dst ; p=$p">;
+def MVK_S2_PRED : C6PredMVK<1, "$cond$z MVK.S2 $imm,$dst ; p=$p">;
 
 class C6Binary<bit Side, bit Cross, bits<7> Opcode, string Mnemonic>
     : C6Inst<Mnemonic> {
@@ -102,6 +131,74 @@ def XOR_L1X : C6Binary<0, 1, 0b1101111, "XOR.L1X $src1,$src2,$dst ; p=$p">;
 def XOR_L2 : C6Binary<1, 0, 0b1101111, "XOR.L2 $src1,$src2,$dst ; p=$p">;
 def XOR_L2X : C6Binary<1, 1, 0b1101111, "XOR.L2X $src1,$src2,$dst ; p=$p">;
 
+class C6PredBinary<bit Side, bit Cross, bits<7> Opcode,
+                   string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg;
+  bits<1> z;
+  bits<5> dst;
+  bits<5> src1;
+  bits<5> src2;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src1,
+                           GPR:$src2, uimm1:$p);
+  let Inst{31-29} = creg;
+  let Inst{28} = z;
+  let Inst{27-23} = dst;
+  let Inst{22-18} = src2;
+  let Inst{17-13} = src1;
+  let Inst{12} = Cross;
+  let Inst{11-5} = Opcode;
+  let Inst{4-2} = 0b110;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+}
+
+def ADD_L1_PRED : C6PredBinary<0, 0, 0b0000011,
+    "$cond$z ADD.L1 $src1,$src2,$dst ; p=$p">;
+def ADD_L1X_PRED : C6PredBinary<0, 1, 0b0000011,
+    "$cond$z ADD.L1X $src1,$src2,$dst ; p=$p">;
+def ADD_L2_PRED : C6PredBinary<1, 0, 0b0000011,
+    "$cond$z ADD.L2 $src1,$src2,$dst ; p=$p">;
+def ADD_L2X_PRED : C6PredBinary<1, 1, 0b0000011,
+    "$cond$z ADD.L2X $src1,$src2,$dst ; p=$p">;
+def SUB_L1_PRED : C6PredBinary<0, 0, 0b0000111,
+    "$cond$z SUB.L1 $src1,$src2,$dst ; p=$p">;
+def SUB_L1X_PRED : C6PredBinary<0, 1, 0b0000111,
+    "$cond$z SUB.L1X $src1,$src2,$dst ; p=$p">;
+def SUB_L2_PRED : C6PredBinary<1, 0, 0b0000111,
+    "$cond$z SUB.L2 $src1,$src2,$dst ; p=$p">;
+def SUB_L2X_PRED : C6PredBinary<1, 1, 0b0000111,
+    "$cond$z SUB.L2X $src1,$src2,$dst ; p=$p">;
+def SUB_L1X_SRC1_PRED : C6PredBinary<0, 1, 0b0010111,
+    "$cond$z SUB.L1X $src1,$src2,$dst ; p=$p">;
+def SUB_L2X_SRC1_PRED : C6PredBinary<1, 1, 0b0010111,
+    "$cond$z SUB.L2X $src1,$src2,$dst ; p=$p">;
+def AND_L1_PRED : C6PredBinary<0, 0, 0b1111011,
+    "$cond$z AND.L1 $src1,$src2,$dst ; p=$p">;
+def AND_L1X_PRED : C6PredBinary<0, 1, 0b1111011,
+    "$cond$z AND.L1X $src1,$src2,$dst ; p=$p">;
+def AND_L2_PRED : C6PredBinary<1, 0, 0b1111011,
+    "$cond$z AND.L2 $src1,$src2,$dst ; p=$p">;
+def AND_L2X_PRED : C6PredBinary<1, 1, 0b1111011,
+    "$cond$z AND.L2X $src1,$src2,$dst ; p=$p">;
+def OR_L1_PRED : C6PredBinary<0, 0, 0b1111111,
+    "$cond$z OR.L1 $src1,$src2,$dst ; p=$p">;
+def OR_L1X_PRED : C6PredBinary<0, 1, 0b1111111,
+    "$cond$z OR.L1X $src1,$src2,$dst ; p=$p">;
+def OR_L2_PRED : C6PredBinary<1, 0, 0b1111111,
+    "$cond$z OR.L2 $src1,$src2,$dst ; p=$p">;
+def OR_L2X_PRED : C6PredBinary<1, 1, 0b1111111,
+    "$cond$z OR.L2X $src1,$src2,$dst ; p=$p">;
+def XOR_L1_PRED : C6PredBinary<0, 0, 0b1101111,
+    "$cond$z XOR.L1 $src1,$src2,$dst ; p=$p">;
+def XOR_L1X_PRED : C6PredBinary<0, 1, 0b1101111,
+    "$cond$z XOR.L1X $src1,$src2,$dst ; p=$p">;
+def XOR_L2_PRED : C6PredBinary<1, 0, 0b1101111,
+    "$cond$z XOR.L2 $src1,$src2,$dst ; p=$p">;
+def XOR_L2X_PRED : C6PredBinary<1, 1, 0b1101111,
+    "$cond$z XOR.L2X $src1,$src2,$dst ; p=$p">;
+
 class C6MoveL<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
   bits<5> dst;
   bits<5> src;
@@ -125,6 +222,31 @@ def MV_L1 : C6MoveL<0, 0, "MV.L1 $src,$dst ; p=$p">;
 def MV_L1X : C6MoveL<0, 1, "MV.L1X $src,$dst ; p=$p">;
 def MV_L2 : C6MoveL<1, 0, "MV.L2 $src,$dst ; p=$p">;
 def MV_L2X : C6MoveL<1, 1, "MV.L2X $src,$dst ; p=$p">;
+
+class C6PredMoveL<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg;
+  bits<1> z;
+  bits<5> dst;
+  bits<5> src;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src, uimm1:$p);
+  let Inst{31-29} = creg;
+  let Inst{28} = z;
+  let Inst{27-23} = dst;
+  let Inst{22-18} = src;
+  let Inst{17-13} = 0;
+  let Inst{12} = Cross;
+  let Inst{11-5} = 0b0000010;
+  let Inst{4-2} = 0b110;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+}
+
+def MV_L1_PRED : C6PredMoveL<0, 0, "$cond$z MV.L1 $src,$dst ; p=$p">;
+def MV_L1X_PRED : C6PredMoveL<0, 1, "$cond$z MV.L1X $src,$dst ; p=$p">;
+def MV_L2_PRED : C6PredMoveL<1, 0, "$cond$z MV.L2 $src,$dst ; p=$p">;
+def MV_L2X_PRED : C6PredMoveL<1, 1, "$cond$z MV.L2X $src,$dst ; p=$p">;
 
 class C6Branch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
   bits<5> src;
@@ -151,6 +273,36 @@ class C6Branch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
 // branch status in the descriptor; the printer also calls out the full count.
 def B_S2 : C6Branch<0, "B.S2 $src ; p=$p, delay-slots=$delay">;
 def B_S2X : C6Branch<1, "B.S2X $src ; p=$p, delay-slots=$delay">;
+
+class C6PredBranch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg;
+  bits<1> z;
+  bits<5> src;
+  bits<1> p;
+  bits<3> delay = 5;
+  let InOperandList =
+      (ins condReg:$cond, condZero:$z, GPR:$src, uimm1:$p, uimm3:$delay);
+  let Inst{31-29} = creg;
+  let Inst{28} = z;
+  let Inst{27-23} = 0;
+  let Inst{22-18} = src;
+  let Inst{17-13} = 0;
+  let Inst{12} = Cross;
+  let Inst{11-6} = 0b001101;
+  let Inst{5-2} = 0b1000;
+  let Inst{1} = 1;
+  let Inst{0} = p;
+  let isBranch = 1;
+  let isIndirectBranch = 1;
+  let isTerminator = 1;
+  let isBarrier = 1;
+  let hasDelaySlot = 1;
+}
+
+def B_S2_PRED : C6PredBranch<0,
+    "$cond$z B.S2 $src ; p=$p, delay-slots=$delay">;
+def B_S2X_PRED : C6PredBranch<1,
+    "$cond$z B.S2X $src ; p=$p, delay-slots=$delay">;
 
 def TMS320InstrInfo : InstrInfo;
 def TMS320AsmWriter : AsmWriter {

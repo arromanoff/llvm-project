@@ -18,7 +18,10 @@ body:             |
     $b3 = OR_L2 $b1, $b2, 0
     $b3 = XOR_L2 $b1, $b2, 0
     $a3 = MV_L1 $a1, 0
+    $a3 = ADD_L1_PRED $b0, 0, $a1, $a2, 0
+    $a4 = MVK_S1_PRED $a2, 0, 4660, 0
     B_S2X $a3, 0, 5
+    B_S2_PRED $b0, 1, $b3, 0, 5
 ...
 
 # CHECK: name: nop_packet
@@ -31,4 +34,7 @@ body:             |
 # CHECK: $b3 = OR_L2 $b1, $b2, 0
 # CHECK: $b3 = XOR_L2 $b1, $b2, 0
 # CHECK: $a3 = MV_L1 $a1, 0
+# CHECK: $a3 = ADD_L1_PRED $b0, 0, $a1, $a2, 0
+# CHECK: $a4 = MVK_S1_PRED $a2, 0, 4660, 0
 # CHECK: B_S2X $a3, 0, 5
+# CHECK: B_S2_PRED $b0, 1, $b3, 0, 5

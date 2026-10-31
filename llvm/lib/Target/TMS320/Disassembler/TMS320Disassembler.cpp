@@ -28,6 +28,70 @@ static unsigned decodeRegister(bool SideB, unsigned Number) {
   return SideB ? BRegisterTable[Number] : ARegisterTable[Number];
 }
 
+struct Predicate {
+  bool Enabled;
+  unsigned Reg;
+  unsigned IsZero;
+};
+
+static bool decodePredicate(uint32_t Word, Predicate &Pred) {
+  const unsigned CReg = (Word >> 29) & 7;
+  const unsigned Z = (Word >> 28) & 1;
+  if (CReg == 0) {
+    if (Z)
+      return false;
+    Pred = {false, 0, 0}; // Unconditional form.
+    return true;
+  }
+  if (CReg > 5)
+    return false;
+  static const unsigned PredicateRegisters[] = {
+      TMS320::B0, TMS320::B1, TMS320::B2, TMS320::A1, TMS320::A2};
+  Pred = {true, PredicateRegisters[CReg - 1], Z};
+  return true;
+}
+
+static unsigned getPredicatedOpcode(unsigned Opcode) {
+#define PREDICATED(U, P)                                                       \
+  case TMS320::U:                                                              \
+    return TMS320::P
+  switch (Opcode) {
+    PREDICATED(MVK_S1, MVK_S1_PRED);
+    PREDICATED(MVK_S2, MVK_S2_PRED);
+    PREDICATED(ADD_L1, ADD_L1_PRED);
+    PREDICATED(ADD_L1X, ADD_L1X_PRED);
+    PREDICATED(ADD_L2, ADD_L2_PRED);
+    PREDICATED(ADD_L2X, ADD_L2X_PRED);
+    PREDICATED(SUB_L1, SUB_L1_PRED);
+    PREDICATED(SUB_L1X, SUB_L1X_PRED);
+    PREDICATED(SUB_L2, SUB_L2_PRED);
+    PREDICATED(SUB_L2X, SUB_L2X_PRED);
+    PREDICATED(SUB_L1X_SRC1, SUB_L1X_SRC1_PRED);
+    PREDICATED(SUB_L2X_SRC1, SUB_L2X_SRC1_PRED);
+    PREDICATED(AND_L1, AND_L1_PRED);
+    PREDICATED(AND_L1X, AND_L1X_PRED);
+    PREDICATED(AND_L2, AND_L2_PRED);
+    PREDICATED(AND_L2X, AND_L2X_PRED);
+    PREDICATED(OR_L1, OR_L1_PRED);
+    PREDICATED(OR_L1X, OR_L1X_PRED);
+    PREDICATED(OR_L2, OR_L2_PRED);
+    PREDICATED(OR_L2X, OR_L2X_PRED);
+    PREDICATED(XOR_L1, XOR_L1_PRED);
+    PREDICATED(XOR_L1X, XOR_L1X_PRED);
+    PREDICATED(XOR_L2, XOR_L2_PRED);
+    PREDICATED(XOR_L2X, XOR_L2X_PRED);
+    PREDICATED(MV_L1, MV_L1_PRED);
+    PREDICATED(MV_L1X, MV_L1X_PRED);
+    PREDICATED(MV_L2, MV_L2_PRED);
+    PREDICATED(MV_L2X, MV_L2X_PRED);
+    PREDICATED(B_S2, B_S2_PRED);
+    PREDICATED(B_S2X, B_S2X_PRED);
+  default:
+    return ~0U;
+  }
+#undef PREDICATED
+}
+
 class TMS320Disassembler final : public MCDisassembler {
 public:
   using DecodeStatus = MCDisassembler::DecodeStatus;
@@ -53,13 +117,22 @@ public:
       }
     }
 
-    // MVK .S1/.S2, signed 16-bit immediate. The p-bit is carried as an
-    // operand so packet continuation survives conversion to MachineInstr.
-    if ((Word & 0xF000007C) == 0x28 && ((Word >> 23) & 0x1F) < 16) {
+    // MVK .S1/.S2, signed 16-bit immediate.
+    if ((Word & 0x7C) == 0x28 && ((Word >> 23) & 0x1F) < 16) {
+      Predicate Pred;
+      if (!decodePredicate(Word, Pred))
+        return Fail;
       const bool SideB = (Word >> 1) & 1;
-      Inst.setOpcode(SideB ? TMS320::MVK_S2 : TMS320::MVK_S1);
+      unsigned Opcode = SideB ? TMS320::MVK_S2 : TMS320::MVK_S1;
+      if (Pred.Enabled)
+        Opcode = getPredicatedOpcode(Opcode);
+      Inst.setOpcode(Opcode);
       Inst.addOperand(MCOperand::createReg(
           decodeRegister(SideB, (Word >> 23) & 0x1F)));
+      if (Pred.Enabled) {
+        Inst.addOperand(MCOperand::createReg(Pred.Reg));
+        Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+      }
       Inst.addOperand(MCOperand::createImm(
           static_cast<int16_t>((Word >> 7) & 0xFFFF)));
       Inst.addOperand(MCOperand::createImm(Word & 1));
@@ -69,7 +142,10 @@ public:
     // Register-register .L operations share the same operand layout. The
     // opfield identifies ADD/SUB/AND/OR/XOR; SUB also has an encoding with
     // src1, rather than src2, on the cross path.
-    if ((Word & 0xF000001C) == 0x18) {
+    if ((Word & 0x1C) == 0x18) {
+      Predicate Pred;
+      if (!decodePredicate(Word, Pred))
+        return Fail;
       const unsigned Dst = (Word >> 23) & 0x1F;
       const unsigned Src2 = (Word >> 18) & 0x1F;
       const unsigned Src1 = (Word >> 13) & 0x1F;
@@ -85,9 +161,18 @@ public:
       case 0b0000010: // MV .L
         if (Src1 != 0)
           return Fail;
-        Inst.setOpcode(SideB ? (Cross ? TMS320::MV_L2X : TMS320::MV_L2)
-                             : (Cross ? TMS320::MV_L1X : TMS320::MV_L1));
+        Opcode = SideB ? (Cross ? TMS320::MV_L2X : TMS320::MV_L2)
+                       : (Cross ? TMS320::MV_L1X : TMS320::MV_L1);
+        if (Pred.Enabled)
+          Opcode = getPredicatedOpcode(Opcode);
+        if (Opcode == ~0U)
+          return Fail;
+        Inst.setOpcode(Opcode);
         Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Dst)));
+        if (Pred.Enabled) {
+          Inst.addOperand(MCOperand::createReg(Pred.Reg));
+          Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+        }
         Inst.addOperand(MCOperand::createReg(
             decodeRegister(SideB ^ Cross, Src2)));
         Inst.addOperand(MCOperand::createImm(Parallel));
@@ -119,8 +204,17 @@ public:
       default:
         return Fail;
       }
+      if (Pred.Enabled) {
+        Opcode = getPredicatedOpcode(Opcode);
+        if (Opcode == ~0U)
+          return Fail;
+      }
       Inst.setOpcode(Opcode);
       Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Dst)));
+      if (Pred.Enabled) {
+        Inst.addOperand(MCOperand::createReg(Pred.Reg));
+        Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+      }
       Inst.addOperand(MCOperand::createReg(
           decodeRegister(SideB ^ (Cross && CrossSrc1), Src1)));
       Inst.addOperand(MCOperand::createReg(
@@ -131,12 +225,22 @@ public:
 
     // Register branch on .S2. Preserve the source, p-bit, and fixed five-cycle
     // delay-slot count for MachineInstr/MIR consumers.
-    if ((Word & 0xFF83EFFE) == 0x362) {
+    if ((Word & 0x0F83EFFE) == 0x362) {
+      Predicate Pred;
+      if (!decodePredicate(Word, Pred))
+        return Fail;
       const unsigned Src = (Word >> 18) & 0x1F;
       if (Src >= 16)
         return Fail;
       const bool Cross = (Word >> 12) & 1;
-      Inst.setOpcode(Cross ? TMS320::B_S2X : TMS320::B_S2);
+      unsigned Opcode = Cross ? TMS320::B_S2X : TMS320::B_S2;
+      if (Pred.Enabled)
+        Opcode = getPredicatedOpcode(Opcode);
+      Inst.setOpcode(Opcode);
+      if (Pred.Enabled) {
+        Inst.addOperand(MCOperand::createReg(Pred.Reg));
+        Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+      }
       Inst.addOperand(MCOperand::createReg(decodeRegister(!Cross, Src)));
       Inst.addOperand(MCOperand::createImm(Word & 1));
       Inst.addOperand(MCOperand::createImm(5));

@@ -32,6 +32,20 @@ void TMS320InstPrinter::printOperand(const MCInst *MI, unsigned OpNo,
     llvm_unreachable("unsupported TMS320 MC operand");
 }
 
+void TMS320InstPrinter::printConditionOperand(const MCInst *MI, int OpNo,
+                                              raw_ostream &OS) {
+  const MCOperand &Reg = MI->getOperand(OpNo);
+  const bool IsZero = MI->getOperand(OpNo + 1).getImm();
+  OS << '[';
+  if (IsZero)
+    OS << '!';
+  printRegName(OS, Reg.getReg());
+  OS << ']';
+}
+
+void TMS320InstPrinter::printHiddenOperand(const MCInst *, int,
+                                           raw_ostream &) {}
+
 void TMS320InstPrinter::printInst(const MCInst *MI, uint64_t Address,
                                   StringRef Annot, const MCSubtargetInfo &,
                                   raw_ostream &OS) {

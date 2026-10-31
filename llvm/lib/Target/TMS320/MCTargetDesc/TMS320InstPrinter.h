@@ -20,6 +20,8 @@ public:
   void printCustomAliasOperand(const MCInst *MI, uint64_t Address,
                                unsigned OpIdx, unsigned PrintMethodIdx,
                                raw_ostream &OS);
+  void printConditionOperand(const MCInst *MI, int OpNo, raw_ostream &OS);
+  void printHiddenOperand(const MCInst *MI, int OpNo, raw_ostream &OS);
 
 private:
   void printOperand(const MCInst *MI, unsigned OpNo, raw_ostream &OS);
