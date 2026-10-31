@@ -66,9 +66,10 @@ public:
       return Success;
     }
 
-    // ADD .L1/.L2 register form with optional src2 cross-path. Restrict all
-    // register selectors to the 16 registers on the selected data path.
-    if ((Word & 0xF0000FFC) == 0x78) {
+    // Register-register .L operations share the same operand layout. The
+    // opfield identifies ADD/SUB/AND/OR/XOR; SUB also has an encoding with
+    // src1, rather than src2, on the cross path.
+    if ((Word & 0xF000001C) == 0x18) {
       const unsigned Dst = (Word >> 23) & 0x1F;
       const unsigned Src2 = (Word >> 18) & 0x1F;
       const unsigned Src1 = (Word >> 13) & 0x1F;
@@ -77,13 +78,53 @@ public:
       const bool SideB = (Word >> 1) & 1;
       const bool Cross = (Word >> 12) & 1;
       const bool Parallel = Word & 1;
-      const unsigned Opcode = SideB ? (Cross ? TMS320::ADD_L2X : TMS320::ADD_L2)
-                                    : (Cross ? TMS320::ADD_L1X : TMS320::ADD_L1);
+      const unsigned Opfield = (Word >> 5) & 0x7F;
+      unsigned Opcode;
+      bool CrossSrc1 = false;
+      switch (Opfield) {
+      case 0b0000010: // MV .L
+        if (Src1 != 0)
+          return Fail;
+        Inst.setOpcode(SideB ? (Cross ? TMS320::MV_L2X : TMS320::MV_L2)
+                             : (Cross ? TMS320::MV_L1X : TMS320::MV_L1));
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Dst)));
+        Inst.addOperand(MCOperand::createReg(
+            decodeRegister(SideB ^ Cross, Src2)));
+        Inst.addOperand(MCOperand::createImm(Parallel));
+        return Success;
+      case 0b0000011:
+        Opcode = SideB ? (Cross ? TMS320::ADD_L2X : TMS320::ADD_L2)
+                       : (Cross ? TMS320::ADD_L1X : TMS320::ADD_L1);
+        break;
+      case 0b0000111:
+        Opcode = SideB ? (Cross ? TMS320::SUB_L2X : TMS320::SUB_L2)
+                       : (Cross ? TMS320::SUB_L1X : TMS320::SUB_L1);
+        break;
+      case 0b0010111:
+        CrossSrc1 = true;
+        Opcode = SideB ? TMS320::SUB_L2X_SRC1 : TMS320::SUB_L1X_SRC1;
+        break;
+      case 0b1111011:
+        Opcode = SideB ? (Cross ? TMS320::AND_L2X : TMS320::AND_L2)
+                       : (Cross ? TMS320::AND_L1X : TMS320::AND_L1);
+        break;
+      case 0b1111111:
+        Opcode = SideB ? (Cross ? TMS320::OR_L2X : TMS320::OR_L2)
+                       : (Cross ? TMS320::OR_L1X : TMS320::OR_L1);
+        break;
+      case 0b1101111:
+        Opcode = SideB ? (Cross ? TMS320::XOR_L2X : TMS320::XOR_L2)
+                       : (Cross ? TMS320::XOR_L1X : TMS320::XOR_L1);
+        break;
+      default:
+        return Fail;
+      }
       Inst.setOpcode(Opcode);
       Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Dst)));
-      Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Src1)));
-      Inst.addOperand(
-          MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
+      Inst.addOperand(MCOperand::createReg(
+          decodeRegister(SideB ^ (Cross && CrossSrc1), Src1)));
+      Inst.addOperand(MCOperand::createReg(
+          decodeRegister(SideB ^ (Cross && !CrossSrc1), Src2)));
       Inst.addOperand(MCOperand::createImm(Parallel));
       return Success;
     }

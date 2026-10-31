@@ -2,10 +2,11 @@
 
 This target is an intentionally small initial decoding subset, not a general
 C6000 implementation. It recognizes little-endian C67x+ `NOP` counts 1 through
-9; register `ADD.L1/.L2` and cross-path `ADD.L1X/.L2X`; signed 16-bit immediate
-`MVK.S1/.S2`; and register branches `B.S2/.S2X`. The A/B register files and the
-ADD/branch cross-path selectors are modeled. The p-bit is retained (as `NOP_P`
-for NOP, and an explicit operand for ADD/MVK/branch). For example,
+9; register `ADD`, `SUB`, `AND`, `OR`, `XOR`, and `MV` in the `.L` units;
+cross-path forms; signed 16-bit immediate `MVK.S1/.S2`; and register branches
+`B.S2/.S2X`. The A/B register files and cross-path selectors are modeled. The
+p-bit is retained (as `NOP_P` for NOP, and an explicit operand for the other
+decoded forms). For example,
 `00 80 00 00` is `NOP 5`, while
 `01 80 00 00` is `NOP 5` with p=1. Reserved encodings are rejected rather than
 interpreted using another C6000 generation's encoding.

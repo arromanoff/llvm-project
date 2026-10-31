@@ -56,7 +56,8 @@ class C6MVK<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
 def MVK_S1 : C6MVK<0, "MVK.S1 $imm,$dst ; p=$p">;
 def MVK_S2 : C6MVK<1, "MVK.S2 $imm,$dst ; p=$p">;
 
-class C6Add<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
+class C6Binary<bit Side, bit Cross, bits<7> Opcode, string Mnemonic>
+    : C6Inst<Mnemonic> {
   bits<5> dst;
   bits<5> src1;
   bits<5> src2;
@@ -68,16 +69,62 @@ class C6Add<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
   let Inst{22-18} = src2;
   let Inst{17-13} = src1;
   let Inst{12} = Cross;
-  let Inst{11-5} = 0b0000011;
+  let Inst{11-5} = Opcode;
   let Inst{4-2} = 0b110;
   let Inst{1} = Side;
   let Inst{0} = p;
 }
 
-def ADD_L1 : C6Add<0, 0, "ADD.L1 $src1,$src2,$dst ; p=$p">;
-def ADD_L1X : C6Add<0, 1, "ADD.L1X $src1,$src2,$dst ; p=$p">;
-def ADD_L2 : C6Add<1, 0, "ADD.L2 $src1,$src2,$dst ; p=$p">;
-def ADD_L2X : C6Add<1, 1, "ADD.L2X $src1,$src2,$dst ; p=$p">;
+def ADD_L1 : C6Binary<0, 0, 0b0000011, "ADD.L1 $src1,$src2,$dst ; p=$p">;
+def ADD_L1X : C6Binary<0, 1, 0b0000011, "ADD.L1X $src1,$src2,$dst ; p=$p">;
+def ADD_L2 : C6Binary<1, 0, 0b0000011, "ADD.L2 $src1,$src2,$dst ; p=$p">;
+def ADD_L2X : C6Binary<1, 1, 0b0000011, "ADD.L2X $src1,$src2,$dst ; p=$p">;
+
+def SUB_L1 : C6Binary<0, 0, 0b0000111, "SUB.L1 $src1,$src2,$dst ; p=$p">;
+def SUB_L1X : C6Binary<0, 1, 0b0000111, "SUB.L1X $src1,$src2,$dst ; p=$p">;
+def SUB_L2 : C6Binary<1, 0, 0b0000111, "SUB.L2 $src1,$src2,$dst ; p=$p">;
+def SUB_L2X : C6Binary<1, 1, 0b0000111, "SUB.L2X $src1,$src2,$dst ; p=$p">;
+def SUB_L1X_SRC1 : C6Binary<0, 1, 0b0010111,
+                            "SUB.L1X $src1,$src2,$dst ; p=$p">;
+def SUB_L2X_SRC1 : C6Binary<1, 1, 0b0010111,
+                            "SUB.L2X $src1,$src2,$dst ; p=$p">;
+
+def AND_L1 : C6Binary<0, 0, 0b1111011, "AND.L1 $src1,$src2,$dst ; p=$p">;
+def AND_L1X : C6Binary<0, 1, 0b1111011, "AND.L1X $src1,$src2,$dst ; p=$p">;
+def AND_L2 : C6Binary<1, 0, 0b1111011, "AND.L2 $src1,$src2,$dst ; p=$p">;
+def AND_L2X : C6Binary<1, 1, 0b1111011, "AND.L2X $src1,$src2,$dst ; p=$p">;
+def OR_L1 : C6Binary<0, 0, 0b1111111, "OR.L1 $src1,$src2,$dst ; p=$p">;
+def OR_L1X : C6Binary<0, 1, 0b1111111, "OR.L1X $src1,$src2,$dst ; p=$p">;
+def OR_L2 : C6Binary<1, 0, 0b1111111, "OR.L2 $src1,$src2,$dst ; p=$p">;
+def OR_L2X : C6Binary<1, 1, 0b1111111, "OR.L2X $src1,$src2,$dst ; p=$p">;
+def XOR_L1 : C6Binary<0, 0, 0b1101111, "XOR.L1 $src1,$src2,$dst ; p=$p">;
+def XOR_L1X : C6Binary<0, 1, 0b1101111, "XOR.L1X $src1,$src2,$dst ; p=$p">;
+def XOR_L2 : C6Binary<1, 0, 0b1101111, "XOR.L2 $src1,$src2,$dst ; p=$p">;
+def XOR_L2X : C6Binary<1, 1, 0b1101111, "XOR.L2X $src1,$src2,$dst ; p=$p">;
+
+class C6MoveL<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst;
+  bits<5> src;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins GPR:$src, uimm1:$p);
+  let Inst{31-28} = 0;
+  let Inst{27-23} = dst;
+  let Inst{22-18} = src;
+  let Inst{17-13} = 0;
+  let Inst{12} = Cross;
+  let Inst{11-5} = 0b0000010;
+  let Inst{4-2} = 0b110;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+  let isMoveReg = 1;
+  let isAsCheapAsAMove = 1;
+}
+
+def MV_L1 : C6MoveL<0, 0, "MV.L1 $src,$dst ; p=$p">;
+def MV_L1X : C6MoveL<0, 1, "MV.L1X $src,$dst ; p=$p">;
+def MV_L2 : C6MoveL<1, 0, "MV.L2 $src,$dst ; p=$p">;
+def MV_L2X : C6MoveL<1, 1, "MV.L2X $src,$dst ; p=$p">;
 
 class C6Branch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
   bits<5> src;
