@@ -1,0 +1,11 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# Packed 16-bit add/subtract operations.
+# CHECK: ADD2.S1 A1,A2,A3 ; p=0
+0x60 0x20 0x88 0x01
+# CHECK: ADD2.S1X A1,B2,A3 ; p=0
+0x60 0x30 0x88 0x01
+# CHECK: SUB2.S2 B1,B2,B3 ; p=0
+0x62 0x24 0x88 0x01
+# CHECK: [B0] ADD2.S1 A1,A2,A3 ; p=0
+0x60 0x20 0x88 0x21

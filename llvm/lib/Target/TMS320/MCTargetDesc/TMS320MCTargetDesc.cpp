@@ -53,14 +53,18 @@ public:
 
   bool isConditionalBranch(const MCInst &Inst) const override {
     if (Inst.getOpcode() == TMS320::B_S2_PRED ||
-        Inst.getOpcode() == TMS320::B_S2X_PRED)
+        Inst.getOpcode() == TMS320::B_S2X_PRED ||
+        Inst.getOpcode() == TMS320::B_IRP_PRED ||
+        Inst.getOpcode() == TMS320::B_NRP_PRED)
       return true;
     return MCInstrAnalysis::isConditionalBranch(Inst);
   }
 
   bool isUnconditionalBranch(const MCInst &Inst) const override {
     if (Inst.getOpcode() == TMS320::B_S2 ||
-        Inst.getOpcode() == TMS320::B_S2X)
+        Inst.getOpcode() == TMS320::B_S2X ||
+        Inst.getOpcode() == TMS320::B_IRP ||
+        Inst.getOpcode() == TMS320::B_NRP)
       return true;
     return MCInstrAnalysis::isUnconditionalBranch(Inst);
   }

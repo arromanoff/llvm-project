@@ -13,5 +13,39 @@ foreach I = 0-15 in {
   def B#I : TMS320Reg<"B"#I, !add(I, 16)>;
 }
 
+let Namespace = "TMS320" in {
+  def sub_lo : SubRegIndex<32>;
+  def sub_hi : SubRegIndex<32>;
+}
+
+class TMS320PairReg<bits<16> Encoding, string Name,
+                    Register Lo, Register Hi>
+    : RegisterWithSubRegs<Name, [Lo, Hi]> {
+  let Namespace = "TMS320";
+  let HWEncoding = Encoding;
+  let SubRegIndices = [sub_lo, sub_hi];
+}
+
+def A1_A0 : TMS320PairReg<0, "A1:A0", A0, A1>;
+def A3_A2 : TMS320PairReg<2, "A3:A2", A2, A3>;
+def A5_A4 : TMS320PairReg<4, "A5:A4", A4, A5>;
+def A7_A6 : TMS320PairReg<6, "A7:A6", A6, A7>;
+def A9_A8 : TMS320PairReg<8, "A9:A8", A8, A9>;
+def A11_A10 : TMS320PairReg<10, "A11:A10", A10, A11>;
+def A13_A12 : TMS320PairReg<12, "A13:A12", A12, A13>;
+def A15_A14 : TMS320PairReg<14, "A15:A14", A14, A15>;
+def B1_B0 : TMS320PairReg<0, "B1:B0", B0, B1>;
+def B3_B2 : TMS320PairReg<2, "B3:B2", B2, B3>;
+def B5_B4 : TMS320PairReg<4, "B5:B4", B4, B5>;
+def B7_B6 : TMS320PairReg<6, "B7:B6", B6, B7>;
+def B9_B8 : TMS320PairReg<8, "B9:B8", B8, B9>;
+def B11_B10 : TMS320PairReg<10, "B11:B10", B10, B11>;
+def B13_B12 : TMS320PairReg<12, "B13:B12", B12, B13>;
+def B15_B14 : TMS320PairReg<14, "B15:B14", B14, B15>;
+
 def GPR : RegisterClass<"TMS320", [i32], 32,
   (add (sequence "A%u", 0, 15), (sequence "B%u", 0, 15))>;
+
+def GPRPair : RegisterClass<"TMS320", [i64], 64,
+  (add A1_A0, A3_A2, A5_A4, A7_A6, A9_A8, A11_A10, A13_A12, A15_A14,
+       B1_B0, B3_B2, B5_B4, B7_B6, B9_B8, B11_B10, B13_B12, B15_B14)>;

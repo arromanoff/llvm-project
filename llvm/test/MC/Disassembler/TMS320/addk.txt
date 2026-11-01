@@ -1,0 +1,9 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# Signed 16-bit ADDK forms.
+# CHECK: ADDK.S1 1234,A1 ; p=0
+0x50 0x69 0x82 0x00
+# CHECK: ADDK.S2 -2,B3 ; p=0
+0x52 0xff 0xff 0x01
+# CHECK: [B0] ADDK.S1 4660,A1 ; p=0
+0x50 0x1a 0x89 0x20

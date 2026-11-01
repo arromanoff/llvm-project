@@ -1,0 +1,5 @@
+    .text
+    SUBU .L1 A1,A2,A5:A4
+    SUBU .L1X A1,B2,A5:A4
+    SUBU .L1X B1,A2,A5:A4
+    [B0] SUBU .L1 A1,A2,A5:A4

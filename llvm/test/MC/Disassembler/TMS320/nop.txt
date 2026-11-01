@@ -18,3 +18,9 @@
 # The p-bit is retained in a distinct instruction instead of being discarded.
 # CHECK: NOP 5 ; p=1 (next instruction is parallel)
 0x01 0x80 0x00 0x00
+
+# IDLE is the fixed infinite-NOP encoding; p is still retained.
+# CHECK: IDLE
+0x00 0xe0 0x01 0x00
+# CHECK: IDLE ; p=1
+0x01 0xe0 0x01 0x00

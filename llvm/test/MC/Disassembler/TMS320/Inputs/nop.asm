@@ -2,3 +2,4 @@
     .text
 _start:
     NOP 5
+    IDLE

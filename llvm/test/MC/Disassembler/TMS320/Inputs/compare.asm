@@ -1,0 +1,9 @@
+    .text
+    CMPEQ .L1 A1,A2,A3
+    CMPEQ .L1X A1,B2,A3
+    CMPGT .L2 B1,B2,B3
+    CMPGTU .L2X B1,A2,B3
+    CMPLT .L1 A1,A2,A3
+    CMPLTU .L2 B1,B2,B3
+    [B0] CMPEQ .L1 A1,A2,A3
+    [!A1] CMPGTU .L2X B1,A2,B3

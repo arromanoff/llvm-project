@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #ifndef LLVM_LIB_TARGET_TMS320_TMS320_H
 #define LLVM_LIB_TARGET_TMS320_TMS320_H
+#include <cstdint>
 #include "llvm/Support/Compiler.h"
 #define GET_INSTRINFO_ENUM
 #include "TMS320GenInstrInfo.inc"

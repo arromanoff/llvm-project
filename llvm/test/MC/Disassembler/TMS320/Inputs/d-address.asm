@@ -1,0 +1,9 @@
+    .text
+    ADDAB .D1 A1,A2,A3
+    ADDAD .D2 B1,B2,B3
+    ADDAH .D1 A1,A2,A3
+    ADDAW .D2 B1,B2,B3
+    SUBAB .D1 A1,A2,A3
+    SUBAH .D2 B1,B2,B3
+    SUBAW .D1 A1,A2,A3
+    [B0] ADDAB .D1 A1,A2,A3

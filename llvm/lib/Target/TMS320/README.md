@@ -2,11 +2,18 @@
 
 This target is an intentionally small initial decoding subset, not a general
 C6000 implementation. It recognizes little-endian C67x+ `NOP` counts 1 through
-9; register `ADD`, `SUB`, `AND`, `OR`, `XOR`, and `MV` in the `.L` units;
-cross-path forms; signed 16-bit immediate `MVK.S1/.S2`; register branches
-`B.S2/.S2X`; and direct displacement branches `B.S1/.S2`. The A/B register
-files and cross-path selectors are modeled. The p-bit is retained (as `NOP_P`
-for NOP, and an explicit operand for the other decoded forms). Conditional
+9; selected `.L` `ADD`, `SUB`, `AND`, `OR`, `XOR`, and `MV` forms; register-
+operand `.L` `CMPEQ`, `CMPGT`, `CMPGTU`, `CMPLT`, `CMPLTU`, `ABS`, `NEG`, `NOT`,
+`NORM`, `LMBD`, `SUBC`, `SADD`, `SSUB`, and pair-input `SAT`; signed 16-bit
+immediate `MVK.S1/.S2`; `B.S2/.S2X`, `B IRP/NRP`, and direct displacement branches
+`B.S1/.S2`; partial long-result `ADDU.L`/`SUBU.L`; basic register `ADD`, `SUB`,
+and `MV` on `.D1/.D2`; and register
+`ADDAB/ADDAD/ADDAH/ADDAW` and `SUBAB/SUBAH/SUBAW` address arithmetic. The A/B
+register files, selected cross-path variants, and register-count `.S`
+`SHL`/`SHR`/`SHRU` forms and signed immediate `ADDK` are modeled. The p-bit is
+retained (as `NOP_P` for NOP, and an explicit operand for the other decoded
+forms). Packed-halfword `ADD2`/`SUB2` register forms are also supported.
+Conditional
 forms using B0/B1/B2/A1/A2 are represented with an explicit predicate-register
 use and zero/nonzero test bit. For example,
 `00 80 00 00` is `NOP 5`, while
@@ -50,7 +57,9 @@ tests use their corresponding sources under `Inputs/`, validated with the same
 TI tools. Direct branch displacements are sign-extended 21-bit word offsets
 from the 32-byte fetch-packet base (PCE1), then scaled by four.
 
-Not yet implemented: other arithmetic operations and memory forms, calls,
+`ISAInventory.md` tracks the instruction families in the TI compatibility
+appendix and their remaining encoding forms. Coverage remains partial; not yet
+implemented are other arithmetic operations and memory forms, calls,
 predicates on unsupported instructions, packet grouping beyond per-instruction
 p-bits, big-endian objects, and relocations/symbolization. The
 target-machine layer is for

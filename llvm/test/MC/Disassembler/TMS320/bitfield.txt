@@ -1,0 +1,11 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# Constant-range bit-field operations.
+# CHECK: CLR.S1 A1,3,8,A2 ; p=0
+0xc8 0x68 0x04 0x01
+# CHECK: SET.S1 A1,3,8,A2 ; p=0
+0x88 0x68 0x04 0x01
+# CHECK: [B0] CLR.S2 B1,2,7,B2 ; p=0
+0xca 0x47 0x04 0x21
+# CHECK: [!A1] SET.S2 B1,2,7,B2 ; p=0
+0x8a 0x47 0x04 0x91

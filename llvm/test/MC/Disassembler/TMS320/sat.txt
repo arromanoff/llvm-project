@@ -1,0 +1,9 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# Saturation converts a 40-bit register pair into a 32-bit result.
+# CHECK: SAT.L1 A5:A4,A1 ; p=0
+0x18 0x08 0x90 0x00
+# CHECK: SAT.L2 B5:B4,B2 ; p=0
+0x1a 0x08 0x10 0x01
+# CHECK: [B0] SAT.L1 A5:A4,A1 ; p=0
+0x18 0x08 0x90 0x20

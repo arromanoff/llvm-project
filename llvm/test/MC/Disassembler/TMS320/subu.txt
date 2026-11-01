@@ -1,0 +1,12 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# Unsigned subtraction writes an aligned long-register pair.
+# CHECK: SUBU.L1 A1,A2,A5:A4 ; p=0
+0xf8 0x25 0x08 0x02
+# CHECK: SUBU.L1X A1,B2,A5:A4 ; p=0
+0xf8 0x35 0x08 0x02
+# Cross-path on src1 uses the alternate opfield.
+# CHECK: SUBU.L1X B1,A2,A5:A4 ; p=0
+0xf8 0x37 0x08 0x02
+# CHECK: [B0] SUBU.L1 A1,A2,A5:A4 ; p=0
+0xf8 0x25 0x08 0x22

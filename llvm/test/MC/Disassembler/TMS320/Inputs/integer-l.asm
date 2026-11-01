@@ -1,0 +1,9 @@
+    .text
+    LMBD .L1 A1,A2,A3
+    LMBD .L2X B1,A2,B3
+    SUBC .L1 A1,A2,A3
+    SUBC .L2X B1,A2,B3
+    SADD .L1 A1,A2,A3
+    SSUB .L2X B1,A2,B3
+    [B0] LMBD .L1 A1,A2,A3
+    [!A1] SUBC .L2X B1,A2,B3

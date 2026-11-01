@@ -1,0 +1,9 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# ADDU writes an aligned register pair; cross path applies to src2.
+# CHECK: ADDU.L1 A1,A2,A5:A4 ; p=0
+0x78 0x25 0x08 0x02
+# CHECK: ADDU.L1X A1,B2,A5:A4 ; p=0
+0x78 0x35 0x08 0x02
+# CHECK: [B0] ADDU.L1 A1,A2,A5:A4 ; p=0
+0x78 0x25 0x08 0x22
