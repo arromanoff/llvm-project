@@ -1,0 +1,11 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# Double-precision unary .S operations on register pairs.
+# CHECK: ABSDP.S1 A1:A0,A3:A2 ; p=0
+0x20 0x0b 0x04 0x01
+# CHECK: RCPDP.S2 B1:B0,B3:B2 ; p=0
+0x62 0x0b 0x04 0x01
+# CHECK: RSQRDP.S1 A1:A0,A3:A2 ; p=0
+0xa0 0x0b 0x04 0x01
+# CHECK: [B0] ABSDP.S1 A1:A0,A3:A2 ; p=0
+0x20 0x0b 0x04 0x21

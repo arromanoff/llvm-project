@@ -13,6 +13,10 @@ register files, selected cross-path variants, and register-count `.S`
 `SHL`/`SHR`/`SHRU` forms and signed immediate `ADDK` are modeled. The p-bit is
 retained (as `NOP_P` for NOP, and an explicit operand for the other decoded
 forms). Packed-halfword `ADD2`/`SUB2` register forms are also supported.
+Basic register/register `.S` integer `ADD`, `SUB`, `AND`, `OR`, and `XOR` forms
+are covered as well.
+`ADDSP` and `SUBSP` single-precision arithmetic register forms are also
+implemented on `.L1/.L2`; `ADDDP`/`SUBDP` cover register-pair forms there.
 Conditional
 forms using B0/B1/B2/A1/A2 are represented with an explicit predicate-register
 use and zero/nonzero test bit. For example,
@@ -36,7 +40,9 @@ constant or register offsets. These forms preserve the updated base as a tied
 definition in MIR. The target supports matched `.D1T1` and `.D2T2` paths. MIR
 retains the data register, base register, offset, predicate, and p-bit;
 load/store descriptors are marked accordingly. Updated byte/halfword modes,
-doubleword operations, and cross-file T paths are not yet decoded.
+doubleword operations, and cross-file T paths are not yet decoded. The D2-only
+15-bit-offset forms using B14/B15 bases are also decoded for all eight load/
+store widths; the base is an implicit MIR use selected by the opcode.
 
 The encoding was checked with TI CGT 8.3.15 `asm6x --silicon_version=6727`
 and `dis6x`; source-level `NOP 5` emits `00 80 00 00`, matching the documented

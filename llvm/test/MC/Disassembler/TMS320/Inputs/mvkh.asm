@@ -1,0 +1,4 @@
+    .text
+    MVKH .S1 0x12345678,A1
+    MVKH .S2 0x12345678,B2
+    [B0] MVKH .S1 0x12345678,A1

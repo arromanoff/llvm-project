@@ -1,0 +1,13 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# Single-precision absolute-value operation on the .S unit.
+# CHECK: ABSSP.S1 A1,A2 ; p=0
+0x20 0x0f 0x04 0x01
+# CHECK: ABSSP.S2X A1,B2 ; p=0
+0x22 0x1f 0x04 0x01
+# CHECK: RCPSP.S1 A1,A2 ; p=0
+0x60 0x0f 0x04 0x01
+# CHECK: RSQRSP.S2X A1,B2 ; p=0
+0xa2 0x1f 0x04 0x01
+# CHECK: [!A1] ABSSP.S2 B1,B2 ; p=0
+0x22 0x0f 0x04 0x91

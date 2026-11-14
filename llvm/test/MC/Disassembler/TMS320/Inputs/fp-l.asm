@@ -1,0 +1,5 @@
+    .text
+    ADDSP .L1 A1,A2,A3
+    ADDSP .L2X B1,A2,B3
+    SUBSP .L1 A1,A2,A3
+    [B0] ADDSP .L1 A1,A2,A3

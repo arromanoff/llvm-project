@@ -22,6 +22,7 @@ public:
                                raw_ostream &OS);
   void printConditionOperand(const MCInst *MI, int OpNo, raw_ostream &OS);
   void printHiddenOperand(const MCInst *MI, int OpNo, raw_ostream &OS);
+  void printMoveHighOperand(const MCInst *MI, unsigned OpNo, raw_ostream &OS);
 
 private:
   void printOperand(const MCInst *MI, unsigned OpNo, raw_ostream &OS);

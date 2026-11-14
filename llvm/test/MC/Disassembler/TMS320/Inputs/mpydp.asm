@@ -1,0 +1,4 @@
+    .text
+    MPYDP .M1 A1:A0,A3:A2,A5:A4
+    MPYDP .M2 B1:B0,B3:B2,B5:B4
+    [B0] MPYDP .M1 A1:A0,A3:A2,A5:A4

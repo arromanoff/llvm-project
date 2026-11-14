@@ -72,6 +72,8 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
   switch (Opcode) {
     PREDICATED(MVK_S1, MVK_S1_PRED);
     PREDICATED(MVK_S2, MVK_S2_PRED);
+    PREDICATED(MVKH_S1, MVKH_S1_PRED);
+    PREDICATED(MVKH_S2, MVKH_S2_PRED);
     PREDICATED(ADDK_S1, ADDK_S1_PRED);
     PREDICATED(ADDK_S2, ADDK_S2_PRED);
     PREDICATED(ADD_L1, ADD_L1_PRED);
@@ -126,6 +128,24 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(CMPLTU_L1X, CMPLTU_L1X_PRED);
     PREDICATED(CMPLTU_L2, CMPLTU_L2_PRED);
     PREDICATED(CMPLTU_L2X, CMPLTU_L2X_PRED);
+    PREDICATED(ADDSP_L1, ADDSP_L1_PRED);
+    PREDICATED(ADDSP_L1X, ADDSP_L1X_PRED);
+    PREDICATED(ADDSP_L2, ADDSP_L2_PRED);
+    PREDICATED(ADDSP_L2X, ADDSP_L2X_PRED);
+    PREDICATED(SUBSP_L1, SUBSP_L1_PRED);
+    PREDICATED(SUBSP_L1X, SUBSP_L1X_PRED);
+    PREDICATED(SUBSP_L2, SUBSP_L2_PRED);
+    PREDICATED(SUBSP_L2X, SUBSP_L2X_PRED);
+    PREDICATED(ADDDP_L1, ADDDP_L1_PRED);
+    PREDICATED(ADDDP_L1X, ADDDP_L1X_PRED);
+    PREDICATED(ADDDP_L2, ADDDP_L2_PRED);
+    PREDICATED(ADDDP_L2X, ADDDP_L2X_PRED);
+    PREDICATED(SUBDP_L1, SUBDP_L1_PRED);
+    PREDICATED(SUBDP_L1X, SUBDP_L1X_PRED);
+    PREDICATED(SUBDP_L2, SUBDP_L2_PRED);
+    PREDICATED(SUBDP_L2X, SUBDP_L2X_PRED);
+    PREDICATED(SUBDP_L1X_SRC1, SUBDP_L1X_SRC1_PRED);
+    PREDICATED(SUBDP_L2X_SRC1, SUBDP_L2X_SRC1_PRED);
     PREDICATED(LMBD_L1, LMBD_L1_PRED);
     PREDICATED(LMBD_L1X, LMBD_L1X_PRED);
     PREDICATED(LMBD_L2, LMBD_L2_PRED);
@@ -166,10 +186,36 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(SHRU_IMM_S1X, SHRU_IMM_S1X_PRED);
     PREDICATED(SHRU_IMM_S2, SHRU_IMM_S2_PRED);
     PREDICATED(SHRU_IMM_S2X, SHRU_IMM_S2X_PRED);
+    PREDICATED(ABSSP_S1, ABSSP_S1_PRED);
+    PREDICATED(ABSSP_S1X, ABSSP_S1X_PRED);
+    PREDICATED(ABSSP_S2, ABSSP_S2_PRED);
+    PREDICATED(ABSSP_S2X, ABSSP_S2X_PRED);
+    PREDICATED(RCPSP_S1, RCPSP_S1_PRED);
+    PREDICATED(RCPSP_S1X, RCPSP_S1X_PRED);
+    PREDICATED(RCPSP_S2, RCPSP_S2_PRED);
+    PREDICATED(RCPSP_S2X, RCPSP_S2X_PRED);
+    PREDICATED(RSQRSP_S1, RSQRSP_S1_PRED);
+    PREDICATED(RSQRSP_S1X, RSQRSP_S1X_PRED);
+    PREDICATED(RSQRSP_S2, RSQRSP_S2_PRED);
+    PREDICATED(RSQRSP_S2X, RSQRSP_S2X_PRED);
+    PREDICATED(ABSDP_S1, ABSDP_S1_PRED);
+    PREDICATED(ABSDP_S2, ABSDP_S2_PRED);
+    PREDICATED(RCPDP_S1, RCPDP_S1_PRED);
+    PREDICATED(RCPDP_S2, RCPDP_S2_PRED);
+    PREDICATED(RSQRDP_S1, RSQRDP_S1_PRED);
+    PREDICATED(RSQRDP_S2, RSQRDP_S2_PRED);
     PREDICATED(CLR_S1, CLR_S1_PRED);
     PREDICATED(CLR_S2, CLR_S2_PRED);
     PREDICATED(SET_S1, SET_S1_PRED);
     PREDICATED(SET_S2, SET_S2_PRED);
+    PREDICATED(CLR_REG_S1, CLR_REG_S1_PRED);
+    PREDICATED(CLR_REG_S1X, CLR_REG_S1X_PRED);
+    PREDICATED(CLR_REG_S2, CLR_REG_S2_PRED);
+    PREDICATED(CLR_REG_S2X, CLR_REG_S2X_PRED);
+    PREDICATED(SET_REG_S1, SET_REG_S1_PRED);
+    PREDICATED(SET_REG_S1X, SET_REG_S1X_PRED);
+    PREDICATED(SET_REG_S2, SET_REG_S2_PRED);
+    PREDICATED(SET_REG_S2X, SET_REG_S2X_PRED);
     PREDICATED(ADD2_S1, ADD2_S1_PRED);
     PREDICATED(ADD2_S1X, ADD2_S1X_PRED);
     PREDICATED(ADD2_S2, ADD2_S2_PRED);
@@ -178,6 +224,46 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(SUB2_S1X, SUB2_S1X_PRED);
     PREDICATED(SUB2_S2, SUB2_S2_PRED);
     PREDICATED(SUB2_S2X, SUB2_S2X_PRED);
+    PREDICATED(ADD_S1, ADD_S1_PRED);
+    PREDICATED(ADD_S1X, ADD_S1X_PRED);
+    PREDICATED(ADD_S2, ADD_S2_PRED);
+    PREDICATED(ADD_S2X, ADD_S2X_PRED);
+    PREDICATED(SUB_S1, SUB_S1_PRED);
+    PREDICATED(SUB_S1X, SUB_S1X_PRED);
+    PREDICATED(SUB_S2, SUB_S2_PRED);
+    PREDICATED(SUB_S2X, SUB_S2X_PRED);
+    PREDICATED(AND_S1, AND_S1_PRED);
+    PREDICATED(AND_S1X, AND_S1X_PRED);
+    PREDICATED(AND_S2, AND_S2_PRED);
+    PREDICATED(AND_S2X, AND_S2X_PRED);
+    PREDICATED(OR_S1, OR_S1_PRED);
+    PREDICATED(OR_S1X, OR_S1X_PRED);
+    PREDICATED(OR_S2, OR_S2_PRED);
+    PREDICATED(OR_S2X, OR_S2X_PRED);
+    PREDICATED(XOR_S1, XOR_S1_PRED);
+    PREDICATED(XOR_S1X, XOR_S1X_PRED);
+    PREDICATED(XOR_S2, XOR_S2_PRED);
+    PREDICATED(XOR_S2X, XOR_S2X_PRED);
+    PREDICATED(ADD_IMM_S1, ADD_IMM_S1_PRED);
+    PREDICATED(ADD_IMM_S1X, ADD_IMM_S1X_PRED);
+    PREDICATED(ADD_IMM_S2, ADD_IMM_S2_PRED);
+    PREDICATED(ADD_IMM_S2X, ADD_IMM_S2X_PRED);
+    PREDICATED(SUB_IMM_S1, SUB_IMM_S1_PRED);
+    PREDICATED(SUB_IMM_S1X, SUB_IMM_S1X_PRED);
+    PREDICATED(SUB_IMM_S2, SUB_IMM_S2_PRED);
+    PREDICATED(SUB_IMM_S2X, SUB_IMM_S2X_PRED);
+    PREDICATED(AND_IMM_S1, AND_IMM_S1_PRED);
+    PREDICATED(AND_IMM_S1X, AND_IMM_S1X_PRED);
+    PREDICATED(AND_IMM_S2, AND_IMM_S2_PRED);
+    PREDICATED(AND_IMM_S2X, AND_IMM_S2X_PRED);
+    PREDICATED(OR_IMM_S1, OR_IMM_S1_PRED);
+    PREDICATED(OR_IMM_S1X, OR_IMM_S1X_PRED);
+    PREDICATED(OR_IMM_S2, OR_IMM_S2_PRED);
+    PREDICATED(OR_IMM_S2X, OR_IMM_S2X_PRED);
+    PREDICATED(XOR_IMM_S1, XOR_IMM_S1_PRED);
+    PREDICATED(XOR_IMM_S1X, XOR_IMM_S1X_PRED);
+    PREDICATED(XOR_IMM_S2, XOR_IMM_S2_PRED);
+    PREDICATED(XOR_IMM_S2X, XOR_IMM_S2X_PRED);
     PREDICATED(NEG_L1, NEG_L1_PRED);
     PREDICATED(NEG_L1X, NEG_L1X_PRED);
     PREDICATED(NEG_L2, NEG_L2_PRED);
@@ -196,6 +282,14 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(NORM_L2X, NORM_L2X_PRED);
     PREDICATED(SAT_L1, SAT_L1_PRED);
     PREDICATED(SAT_L2, SAT_L2_PRED);
+    PREDICATED(INTSP_L1, INTSP_L1_PRED);
+    PREDICATED(INTSP_L1X, INTSP_L1X_PRED);
+    PREDICATED(INTSP_L2, INTSP_L2_PRED);
+    PREDICATED(INTSP_L2X, INTSP_L2X_PRED);
+    PREDICATED(SPINT_L1, SPINT_L1_PRED);
+    PREDICATED(SPINT_L1X, SPINT_L1X_PRED);
+    PREDICATED(SPINT_L2, SPINT_L2_PRED);
+    PREDICATED(SPINT_L2X, SPINT_L2X_PRED);
     PREDICATED(MV_L1, MV_L1_PRED);
     PREDICATED(MV_L1X, MV_L1X_PRED);
     PREDICATED(MV_L2, MV_L2_PRED);
@@ -204,6 +298,106 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(B_S2X, B_S2X_PRED);
     PREDICATED(B_IRP, B_IRP_PRED);
     PREDICATED(B_NRP, B_NRP_PRED);
+    PREDICATED(MPY_M1, MPY_M1_PRED);
+    PREDICATED(MPY_M1X, MPY_M1X_PRED);
+    PREDICATED(MPY_M2, MPY_M2_PRED);
+    PREDICATED(MPY_M2X, MPY_M2X_PRED);
+    PREDICATED(MPYH_M1, MPYH_M1_PRED);
+    PREDICATED(MPYH_M1X, MPYH_M1X_PRED);
+    PREDICATED(MPYH_M2, MPYH_M2_PRED);
+    PREDICATED(MPYH_M2X, MPYH_M2X_PRED);
+    PREDICATED(MPYHU_M1, MPYHU_M1_PRED);
+    PREDICATED(MPYHU_M1X, MPYHU_M1X_PRED);
+    PREDICATED(MPYHU_M2, MPYHU_M2_PRED);
+    PREDICATED(MPYHU_M2X, MPYHU_M2X_PRED);
+    PREDICATED(MPYU_M1, MPYU_M1_PRED);
+    PREDICATED(MPYU_M1X, MPYU_M1X_PRED);
+    PREDICATED(MPYU_M2, MPYU_M2_PRED);
+    PREDICATED(MPYU_M2X, MPYU_M2X_PRED);
+    PREDICATED(MPYSU_M1, MPYSU_M1_PRED);
+    PREDICATED(MPYSU_M1X, MPYSU_M1X_PRED);
+    PREDICATED(MPYSU_M2, MPYSU_M2_PRED);
+    PREDICATED(MPYSU_M2X, MPYSU_M2X_PRED);
+    PREDICATED(MPYUS_M1, MPYUS_M1_PRED);
+    PREDICATED(MPYUS_M1X, MPYUS_M1X_PRED);
+    PREDICATED(MPYUS_M2, MPYUS_M2_PRED);
+    PREDICATED(MPYUS_M2X, MPYUS_M2X_PRED);
+    PREDICATED(SMPY_M1, SMPY_M1_PRED);
+    PREDICATED(SMPY_M1X, SMPY_M1X_PRED);
+    PREDICATED(SMPY_M2, SMPY_M2_PRED);
+    PREDICATED(SMPY_M2X, SMPY_M2X_PRED);
+    PREDICATED(MPYLH_M1, MPYLH_M1_PRED);
+    PREDICATED(MPYLH_M1X, MPYLH_M1X_PRED);
+    PREDICATED(MPYLH_M2, MPYLH_M2_PRED);
+    PREDICATED(MPYLH_M2X, MPYLH_M2X_PRED);
+    PREDICATED(MPYHL_M1, MPYHL_M1_PRED);
+    PREDICATED(MPYHL_M1X, MPYHL_M1X_PRED);
+    PREDICATED(MPYHL_M2, MPYHL_M2_PRED);
+    PREDICATED(MPYHL_M2X, MPYHL_M2X_PRED);
+    PREDICATED(MPYHLU_M1, MPYHLU_M1_PRED);
+    PREDICATED(MPYHLU_M1X, MPYHLU_M1X_PRED);
+    PREDICATED(MPYHLU_M2, MPYHLU_M2_PRED);
+    PREDICATED(MPYHLU_M2X, MPYHLU_M2X_PRED);
+    PREDICATED(MPYHSLU_M1, MPYHSLU_M1_PRED);
+    PREDICATED(MPYHSLU_M1X, MPYHSLU_M1X_PRED);
+    PREDICATED(MPYHSLU_M2, MPYHSLU_M2_PRED);
+    PREDICATED(MPYHSLU_M2X, MPYHSLU_M2X_PRED);
+    PREDICATED(MPYHSU_M1, MPYHSU_M1_PRED);
+    PREDICATED(MPYHSU_M1X, MPYHSU_M1X_PRED);
+    PREDICATED(MPYHSU_M2, MPYHSU_M2_PRED);
+    PREDICATED(MPYHSU_M2X, MPYHSU_M2X_PRED);
+    PREDICATED(MPYHULS_M1, MPYHULS_M1_PRED);
+    PREDICATED(MPYHULS_M1X, MPYHULS_M1X_PRED);
+    PREDICATED(MPYHULS_M2, MPYHULS_M2_PRED);
+    PREDICATED(MPYHULS_M2X, MPYHULS_M2X_PRED);
+    PREDICATED(MPYHUS_M1, MPYHUS_M1_PRED);
+    PREDICATED(MPYHUS_M1X, MPYHUS_M1X_PRED);
+    PREDICATED(MPYHUS_M2, MPYHUS_M2_PRED);
+    PREDICATED(MPYHUS_M2X, MPYHUS_M2X_PRED);
+    PREDICATED(MPYLHU_M1, MPYLHU_M1_PRED);
+    PREDICATED(MPYLHU_M1X, MPYLHU_M1X_PRED);
+    PREDICATED(MPYLHU_M2, MPYLHU_M2_PRED);
+    PREDICATED(MPYLHU_M2X, MPYLHU_M2X_PRED);
+    PREDICATED(MPYLSHU_M1, MPYLSHU_M1_PRED);
+    PREDICATED(MPYLSHU_M1X, MPYLSHU_M1X_PRED);
+    PREDICATED(MPYLSHU_M2, MPYLSHU_M2_PRED);
+    PREDICATED(MPYLSHU_M2X, MPYLSHU_M2X_PRED);
+    PREDICATED(MPYLUHS_M1, MPYLUHS_M1_PRED);
+    PREDICATED(MPYLUHS_M1X, MPYLUHS_M1X_PRED);
+    PREDICATED(MPYLUHS_M2, MPYLUHS_M2_PRED);
+    PREDICATED(MPYLUHS_M2X, MPYLUHS_M2X_PRED);
+    PREDICATED(SMPYH_M1, SMPYH_M1_PRED);
+    PREDICATED(SMPYH_M1X, SMPYH_M1X_PRED);
+    PREDICATED(SMPYH_M2, SMPYH_M2_PRED);
+    PREDICATED(SMPYH_M2X, SMPYH_M2X_PRED);
+    PREDICATED(SMPYHL_M1, SMPYHL_M1_PRED);
+    PREDICATED(SMPYHL_M1X, SMPYHL_M1X_PRED);
+    PREDICATED(SMPYHL_M2, SMPYHL_M2_PRED);
+    PREDICATED(SMPYHL_M2X, SMPYHL_M2X_PRED);
+    PREDICATED(SMPYLH_M1, SMPYLH_M1_PRED);
+    PREDICATED(SMPYLH_M1X, SMPYLH_M1X_PRED);
+    PREDICATED(SMPYLH_M2, SMPYLH_M2_PRED);
+    PREDICATED(SMPYLH_M2X, SMPYLH_M2X_PRED);
+    PREDICATED(MPYI_M1, MPYI_M1_PRED);
+    PREDICATED(MPYI_M1X, MPYI_M1X_PRED);
+    PREDICATED(MPYI_M2, MPYI_M2_PRED);
+    PREDICATED(MPYI_M2X, MPYI_M2X_PRED);
+    PREDICATED(MPYID_M1, MPYID_M1_PRED);
+    PREDICATED(MPYID_M1X, MPYID_M1X_PRED);
+    PREDICATED(MPYID_M2, MPYID_M2_PRED);
+    PREDICATED(MPYID_M2X, MPYID_M2X_PRED);
+    PREDICATED(MPYSP_M1, MPYSP_M1_PRED);
+    PREDICATED(MPYSP_M1X, MPYSP_M1X_PRED);
+    PREDICATED(MPYSP_M2, MPYSP_M2_PRED);
+    PREDICATED(MPYSP_M2X, MPYSP_M2X_PRED);
+    PREDICATED(MPYSPDP_M1, MPYSPDP_M1_PRED);
+    PREDICATED(MPYSPDP_M2, MPYSPDP_M2_PRED);
+    PREDICATED(MPYSP2DP_M1, MPYSP2DP_M1_PRED);
+    PREDICATED(MPYSP2DP_M2, MPYSP2DP_M2_PRED);
+    PREDICATED(MPYDP_M1, MPYDP_M1_PRED);
+    PREDICATED(MPYDP_M1X, MPYDP_M1X_PRED);
+    PREDICATED(MPYDP_M2, MPYDP_M2_PRED);
+    PREDICATED(MPYDP_M2X, MPYDP_M2X_PRED);
     PREDICATED(ADD_D1, ADD_D1_PRED);
     PREDICATED(ADD_D2, ADD_D2_PRED);
     PREDICATED(SUB_D1, SUB_D1_PRED);
@@ -258,6 +452,38 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
     PREDICATED(STH_D2, STH_D2_PRED);
     PREDICATED(STH_D1_REG, STH_D1_REG_PRED);
     PREDICATED(STH_D2_REG, STH_D2_REG_PRED);
+    PREDICATED(LDB_LONG_B14_T1, LDB_LONG_B14_T1_PRED);
+    PREDICATED(LDB_LONG_B14_T2, LDB_LONG_B14_T2_PRED);
+    PREDICATED(LDB_LONG_B15_T1, LDB_LONG_B15_T1_PRED);
+    PREDICATED(LDB_LONG_B15_T2, LDB_LONG_B15_T2_PRED);
+    PREDICATED(LDBU_LONG_B14_T1, LDBU_LONG_B14_T1_PRED);
+    PREDICATED(LDBU_LONG_B14_T2, LDBU_LONG_B14_T2_PRED);
+    PREDICATED(LDBU_LONG_B15_T1, LDBU_LONG_B15_T1_PRED);
+    PREDICATED(LDBU_LONG_B15_T2, LDBU_LONG_B15_T2_PRED);
+    PREDICATED(LDH_LONG_B14_T1, LDH_LONG_B14_T1_PRED);
+    PREDICATED(LDH_LONG_B14_T2, LDH_LONG_B14_T2_PRED);
+    PREDICATED(LDH_LONG_B15_T1, LDH_LONG_B15_T1_PRED);
+    PREDICATED(LDH_LONG_B15_T2, LDH_LONG_B15_T2_PRED);
+    PREDICATED(LDHU_LONG_B14_T1, LDHU_LONG_B14_T1_PRED);
+    PREDICATED(LDHU_LONG_B14_T2, LDHU_LONG_B14_T2_PRED);
+    PREDICATED(LDHU_LONG_B15_T1, LDHU_LONG_B15_T1_PRED);
+    PREDICATED(LDHU_LONG_B15_T2, LDHU_LONG_B15_T2_PRED);
+    PREDICATED(LDW_LONG_B14_T1, LDW_LONG_B14_T1_PRED);
+    PREDICATED(LDW_LONG_B14_T2, LDW_LONG_B14_T2_PRED);
+    PREDICATED(LDW_LONG_B15_T1, LDW_LONG_B15_T1_PRED);
+    PREDICATED(LDW_LONG_B15_T2, LDW_LONG_B15_T2_PRED);
+    PREDICATED(STB_LONG_B14_T1, STB_LONG_B14_T1_PRED);
+    PREDICATED(STB_LONG_B14_T2, STB_LONG_B14_T2_PRED);
+    PREDICATED(STB_LONG_B15_T1, STB_LONG_B15_T1_PRED);
+    PREDICATED(STB_LONG_B15_T2, STB_LONG_B15_T2_PRED);
+    PREDICATED(STH_LONG_B14_T1, STH_LONG_B14_T1_PRED);
+    PREDICATED(STH_LONG_B14_T2, STH_LONG_B14_T2_PRED);
+    PREDICATED(STH_LONG_B15_T1, STH_LONG_B15_T1_PRED);
+    PREDICATED(STH_LONG_B15_T2, STH_LONG_B15_T2_PRED);
+    PREDICATED(STW_LONG_B14_T1, STW_LONG_B14_T1_PRED);
+    PREDICATED(STW_LONG_B14_T2, STW_LONG_B14_T2_PRED);
+    PREDICATED(STW_LONG_B15_T1, STW_LONG_B15_T1_PRED);
+    PREDICATED(STW_LONG_B15_T2, STW_LONG_B15_T2_PRED);
     PREDICATED(LDW_PREDEC_D1, LDW_PREDEC_D1_PRED);
     PREDICATED(LDW_PREDEC_D2, LDW_PREDEC_D2_PRED);
     PREDICATED(LDW_PREINC_D1, LDW_PREINC_D1_PRED);
@@ -371,6 +597,29 @@ public:
       return Success;
     }
 
+    // MVKH and MVKLH share one encoding; decode their canonical machine
+    // instruction as MVKH, retaining the destination's tied input.
+    if ((Word & 0x7C) == 0x68 && ((Word >> 23) & 0x1F) < 16) {
+      Predicate Pred;
+      if (!decodePredicate(Word, Pred))
+        return Fail;
+      const bool SideB = (Word >> 1) & 1;
+      const unsigned Dst = (Word >> 23) & 0x1F;
+      unsigned Opcode = SideB ? TMS320::MVKH_S2 : TMS320::MVKH_S1;
+      if (Pred.Enabled)
+        Opcode = getPredicatedOpcode(Opcode);
+      Inst.setOpcode(Opcode);
+      Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Dst)));
+      if (Pred.Enabled) {
+        Inst.addOperand(MCOperand::createReg(Pred.Reg));
+        Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+      }
+      Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Dst)));
+      Inst.addOperand(MCOperand::createImm((Word >> 7) & 0xFFFF));
+      Inst.addOperand(MCOperand::createImm(Word & 1));
+      return Success;
+    }
+
     // Basic .D-unit integer ADD/SUB/MV register forms.
     if ((Word & 0x7C) == 0x40) {
       Predicate Pred;
@@ -437,6 +686,138 @@ public:
       return Success;
     }
 
+    // C67x+ single-precision multiplications that produce a double pair.
+    if ((Word & 0x3C) == 0x30 && ((Word >> 11) & 1) == 0) {
+      const unsigned MOpcode = (Word >> 6) & 0x1F;
+      if (MOpcode == 0b10110 || MOpcode == 0b10111) {
+        Predicate Pred;
+        if (!decodePredicate(Word, Pred))
+          return Fail;
+        const bool SideB = (Word >> 1) & 1;
+        const bool Cross = (Word >> 12) & 1;
+        const unsigned Dst = (Word >> 23) & 0x1F;
+        const unsigned Src2 = (Word >> 18) & 0x1F;
+        const unsigned Src1 = (Word >> 13) & 0x1F;
+        if (Dst >= 16 || (Dst & 1) || Src1 >= 16 || Src2 >= 16 || Cross)
+          return Fail;
+        const bool Source2IsPair = MOpcode == 0b10110;
+        unsigned Opcode;
+        if (MOpcode == 0b10110)
+          Opcode = SideB ? TMS320::MPYSPDP_M2 : TMS320::MPYSPDP_M1;
+        else
+          Opcode = SideB ? TMS320::MPYSP2DP_M2 : TMS320::MPYSP2DP_M1;
+        if (Pred.Enabled)
+          Opcode = getPredicatedOpcode(Opcode);
+        Inst.setOpcode(Opcode);
+        Inst.addOperand(MCOperand::createReg(decodeRegisterPair(SideB, Dst)));
+        if (Pred.Enabled) {
+          Inst.addOperand(MCOperand::createReg(Pred.Reg));
+          Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+        }
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Src1)));
+        Inst.addOperand(Source2IsPair
+                            ? MCOperand::createReg(decodeRegisterPair(SideB, Src2))
+                            : MCOperand::createReg(decodeRegister(SideB, Src2)));
+        Inst.addOperand(MCOperand::createImm(Word & 1));
+        return Success;
+      }
+    }
+
+    // Basic register/register .M-unit 16x16 multiply operations.
+    if ((Word & 0x3C) == 0) {
+      const unsigned MOpcode = (Word >> 7) & 0x1F;
+      if (MOpcode == 0b11001 || MOpcode == 0b00001 ||
+          MOpcode == 0b00111 || MOpcode == 0b11111 ||
+          MOpcode == 0b11011 || MOpcode == 0b11101 ||
+          MOpcode == 0b11010 || MOpcode == 0b10001 ||
+          MOpcode == 0b01001 || MOpcode == 0b01111 ||
+          MOpcode == 0b01011 || MOpcode == 0b00011 ||
+          MOpcode == 0b01101 || MOpcode == 0b00101 ||
+          MOpcode == 0b10111 || MOpcode == 0b10011 ||
+          MOpcode == 0b10101 || MOpcode == 0b00010 ||
+          MOpcode == 0b01010 || MOpcode == 0b10010 ||
+          MOpcode == 0b00100 || MOpcode == 0b01000 || MOpcode == 0b01110 ||
+          MOpcode == 0b11100) {
+        Predicate Pred;
+        if (!decodePredicate(Word, Pred))
+          return Fail;
+        const bool SideB = (Word >> 1) & 1;
+        const bool Cross = (Word >> 12) & 1;
+        const unsigned Dst = (Word >> 23) & 0x1F;
+        const unsigned Src2 = (Word >> 18) & 0x1F;
+        const unsigned Src1 = (Word >> 13) & 0x1F;
+        const bool LongResult = MOpcode == 0b01000;
+        const bool DoubleOperands = MOpcode == 0b01110;
+        if (Dst >= 16 || ((LongResult || DoubleOperands) && (Dst & 1)) ||
+            Src1 >= 16 || Src2 >= 16 ||
+            (DoubleOperands && ((Src1 & 1) || (Src2 & 1))))
+          return Fail;
+        unsigned Opcode;
+#define SELECT_M(OP, MN)                                                       \
+  case OP:                                                                     \
+    Opcode = SideB ? (Cross ? TMS320::MN##_M2X : TMS320::MN##_M2)             \
+                   : (Cross ? TMS320::MN##_M1X : TMS320::MN##_M1);            \
+    break
+        switch (MOpcode) {
+          SELECT_M(0b11001, MPY);
+          SELECT_M(0b00001, MPYH);
+          SELECT_M(0b00111, MPYHU);
+          SELECT_M(0b11111, MPYU);
+          SELECT_M(0b11011, MPYSU);
+          SELECT_M(0b11101, MPYUS);
+          SELECT_M(0b11010, SMPY);
+          SELECT_M(0b10001, MPYLH);
+          SELECT_M(0b01001, MPYHL);
+          SELECT_M(0b01111, MPYHLU);
+          SELECT_M(0b01011, MPYHSLU);
+          SELECT_M(0b00011, MPYHSU);
+          SELECT_M(0b01101, MPYHULS);
+          SELECT_M(0b00101, MPYHUS);
+          SELECT_M(0b10111, MPYLHU);
+          SELECT_M(0b10011, MPYLSHU);
+          SELECT_M(0b10101, MPYLUHS);
+          SELECT_M(0b00010, SMPYH);
+          SELECT_M(0b01010, SMPYHL);
+          SELECT_M(0b10010, SMPYLH);
+          SELECT_M(0b11100, MPYSP);
+        default:
+          if (MOpcode == 0b00100)
+            Opcode = SideB ? (Cross ? TMS320::MPYI_M2X : TMS320::MPYI_M2)
+                           : (Cross ? TMS320::MPYI_M1X : TMS320::MPYI_M1);
+          else if (MOpcode == 0b01000)
+            Opcode = SideB ? (Cross ? TMS320::MPYID_M2X : TMS320::MPYID_M2)
+                           : (Cross ? TMS320::MPYID_M1X : TMS320::MPYID_M1);
+          else if (MOpcode == 0b01110)
+            Opcode = SideB ? (Cross ? TMS320::MPYDP_M2X : TMS320::MPYDP_M2)
+                           : (Cross ? TMS320::MPYDP_M1X : TMS320::MPYDP_M1);
+          else
+            return Fail;
+        }
+#undef SELECT_M
+        if (Pred.Enabled)
+          Opcode = getPredicatedOpcode(Opcode);
+        Inst.setOpcode(Opcode);
+        Inst.addOperand((LongResult || DoubleOperands)
+                            ? MCOperand::createReg(decodeRegisterPair(SideB, Dst))
+                            : MCOperand::createReg(decodeRegister(SideB, Dst)));
+        if (Pred.Enabled) {
+          Inst.addOperand(MCOperand::createReg(Pred.Reg));
+          Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+        }
+        if (DoubleOperands) {
+          Inst.addOperand(MCOperand::createReg(decodeRegisterPair(SideB, Src1)));
+          Inst.addOperand(MCOperand::createReg(
+              decodeRegisterPair(SideB ^ Cross, Src2)));
+          Inst.addOperand(MCOperand::createImm(Word & 1));
+          return Success;
+        }
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Src1)));
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
+        Inst.addOperand(MCOperand::createImm(Word & 1));
+        return Success;
+      }
+    }
+
     // Register-count .S-unit shifts. Immediate shift counts use separate
     // opfields and are added in the same decoder family separately.
     const unsigned SShiftOpcode = (Word >> 6) & 0x3F;
@@ -445,7 +826,16 @@ public:
          SShiftOpcode == 0b100111 || SShiftOpcode == 0b110010 ||
          SShiftOpcode == 0b110110 || SShiftOpcode == 0b100110 ||
          SShiftOpcode == 0b000001 ||
-         SShiftOpcode == 0b010001)) {
+         SShiftOpcode == 0b010001 || SShiftOpcode == 0b000111 ||
+         SShiftOpcode == 0b010111 || SShiftOpcode == 0b011111 ||
+         SShiftOpcode == 0b011011 || SShiftOpcode == 0b001011 ||
+         SShiftOpcode == 0b000110 || SShiftOpcode == 0b010110 ||
+         SShiftOpcode == 0b011110 || SShiftOpcode == 0b011010 ||
+         SShiftOpcode == 0b001010 || SShiftOpcode == 0b111100 ||
+         SShiftOpcode == 0b111101 || SShiftOpcode == 0b111110 ||
+         SShiftOpcode == 0b111111 || SShiftOpcode == 0b111011 ||
+         SShiftOpcode == 0b101100 || SShiftOpcode == 0b101101 ||
+         SShiftOpcode == 0b101110)) {
       Predicate Pred;
       if (!decodePredicate(Word, Pred))
         return Fail;
@@ -457,7 +847,30 @@ public:
       const bool ImmediateShift = SShiftOpcode == 0b110010 ||
                                   SShiftOpcode == 0b110110 ||
                                   SShiftOpcode == 0b100110;
-      if (Dst >= 16 || Src2 >= 16 || (!ImmediateShift && Src1 >= 16))
+      const bool SBinary = SShiftOpcode == 0b000001 ||
+                           SShiftOpcode == 0b010001 ||
+                           SShiftOpcode == 0b000111 ||
+                           SShiftOpcode == 0b010111 ||
+                           SShiftOpcode == 0b011111 ||
+                           SShiftOpcode == 0b011011 ||
+                           SShiftOpcode == 0b001011;
+      const bool SBinaryImm = SShiftOpcode == 0b000110 ||
+                              SShiftOpcode == 0b010110 ||
+                              SShiftOpcode == 0b011110 ||
+                              SShiftOpcode == 0b011010 ||
+                              SShiftOpcode == 0b001010;
+      const bool SUnary = SShiftOpcode == 0b111100 ||
+                          SShiftOpcode == 0b111101 ||
+                          SShiftOpcode == 0b111110;
+      const bool SUnaryPair = SShiftOpcode == 0b101100 ||
+                              SShiftOpcode == 0b101101 ||
+                              SShiftOpcode == 0b101110;
+      const bool SBitfieldReg = SShiftOpcode == 0b111111 ||
+                                SShiftOpcode == 0b111011;
+      if (SUnaryPair && (Cross || Src1 != 0 || (Dst & 1) || (Src2 & 1)))
+        return Fail;
+      if (Dst >= 16 || Src2 >= 16 ||
+          (!ImmediateShift && !SBinaryImm && Src1 >= 16))
         return Fail;
       unsigned Opcode;
       switch (SShiftOpcode) {
@@ -493,6 +906,81 @@ public:
         Opcode = SideB ? (Cross ? TMS320::SUB2_S2X : TMS320::SUB2_S2)
                        : (Cross ? TMS320::SUB2_S1X : TMS320::SUB2_S1);
         break;
+      case 0b000111:
+        Opcode = SideB ? (Cross ? TMS320::ADD_S2X : TMS320::ADD_S2)
+                       : (Cross ? TMS320::ADD_S1X : TMS320::ADD_S1);
+        break;
+      case 0b010111:
+        Opcode = SideB ? (Cross ? TMS320::SUB_S2X : TMS320::SUB_S2)
+                       : (Cross ? TMS320::SUB_S1X : TMS320::SUB_S1);
+        break;
+      case 0b011111:
+        Opcode = SideB ? (Cross ? TMS320::AND_S2X : TMS320::AND_S2)
+                       : (Cross ? TMS320::AND_S1X : TMS320::AND_S1);
+        break;
+      case 0b011011:
+        Opcode = SideB ? (Cross ? TMS320::OR_S2X : TMS320::OR_S2)
+                       : (Cross ? TMS320::OR_S1X : TMS320::OR_S1);
+        break;
+      case 0b001011:
+        Opcode = SideB ? (Cross ? TMS320::XOR_S2X : TMS320::XOR_S2)
+                       : (Cross ? TMS320::XOR_S1X : TMS320::XOR_S1);
+        break;
+      case 0b000110:
+        Opcode = SideB ? (Cross ? TMS320::ADD_IMM_S2X : TMS320::ADD_IMM_S2)
+                       : (Cross ? TMS320::ADD_IMM_S1X : TMS320::ADD_IMM_S1);
+        break;
+      case 0b010110:
+        Opcode = SideB ? (Cross ? TMS320::SUB_IMM_S2X : TMS320::SUB_IMM_S2)
+                       : (Cross ? TMS320::SUB_IMM_S1X : TMS320::SUB_IMM_S1);
+        break;
+      case 0b011110:
+        Opcode = SideB ? (Cross ? TMS320::AND_IMM_S2X : TMS320::AND_IMM_S2)
+                       : (Cross ? TMS320::AND_IMM_S1X : TMS320::AND_IMM_S1);
+        break;
+      case 0b011010:
+        Opcode = SideB ? (Cross ? TMS320::OR_IMM_S2X : TMS320::OR_IMM_S2)
+                       : (Cross ? TMS320::OR_IMM_S1X : TMS320::OR_IMM_S1);
+        break;
+      case 0b001010:
+        Opcode = SideB ? (Cross ? TMS320::XOR_IMM_S2X : TMS320::XOR_IMM_S2)
+                       : (Cross ? TMS320::XOR_IMM_S1X : TMS320::XOR_IMM_S1);
+        break;
+      case 0b111100:
+        Opcode = SideB ? (Cross ? TMS320::ABSSP_S2X : TMS320::ABSSP_S2)
+                       : (Cross ? TMS320::ABSSP_S1X : TMS320::ABSSP_S1);
+        if (Src1 != 0)
+          return Fail;
+        break;
+      case 0b111101:
+        Opcode = SideB ? (Cross ? TMS320::RCPSP_S2X : TMS320::RCPSP_S2)
+                       : (Cross ? TMS320::RCPSP_S1X : TMS320::RCPSP_S1);
+        if (Src1 != 0)
+          return Fail;
+        break;
+      case 0b111110:
+        Opcode = SideB ? (Cross ? TMS320::RSQRSP_S2X : TMS320::RSQRSP_S2)
+                       : (Cross ? TMS320::RSQRSP_S1X : TMS320::RSQRSP_S1);
+        if (Src1 != 0)
+          return Fail;
+        break;
+      case 0b101100:
+        Opcode = SideB ? TMS320::ABSDP_S2 : TMS320::ABSDP_S1;
+        break;
+      case 0b101101:
+        Opcode = SideB ? TMS320::RCPDP_S2 : TMS320::RCPDP_S1;
+        break;
+      case 0b101110:
+        Opcode = SideB ? TMS320::RSQRDP_S2 : TMS320::RSQRDP_S1;
+        break;
+      case 0b111111:
+        Opcode = SideB ? (Cross ? TMS320::CLR_REG_S2X : TMS320::CLR_REG_S2)
+                       : (Cross ? TMS320::CLR_REG_S1X : TMS320::CLR_REG_S1);
+        break;
+      case 0b111011:
+        Opcode = SideB ? (Cross ? TMS320::SET_REG_S2X : TMS320::SET_REG_S2)
+                       : (Cross ? TMS320::SET_REG_S1X : TMS320::SET_REG_S1);
+        break;
       default:
         return Fail;
       }
@@ -501,14 +989,27 @@ public:
       if (Opcode == ~0U)
         return Fail;
       Inst.setOpcode(Opcode);
-      Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Dst)));
+      Inst.addOperand(SUnaryPair
+                          ? MCOperand::createReg(decodeRegisterPair(SideB, Dst))
+                          : MCOperand::createReg(decodeRegister(SideB, Dst)));
       if (Pred.Enabled) {
         Inst.addOperand(MCOperand::createReg(Pred.Reg));
         Inst.addOperand(MCOperand::createImm(Pred.IsZero));
       }
-      if (SShiftOpcode == 0b000001 || SShiftOpcode == 0b010001) {
+      if (SBinary) {
         Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Src1)));
         Inst.addOperand(MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
+      } else if (SBinaryImm) {
+        Inst.addOperand(MCOperand::createImm(
+            SShiftOpcode == 0b011010 ? Src1 : SignExtend64<5>(Src1)));
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
+      } else if (SUnaryPair) {
+        Inst.addOperand(MCOperand::createReg(decodeRegisterPair(SideB, Src2)));
+      } else if (SUnary) {
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
+      } else if (SBitfieldReg) {
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
+        Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Src1)));
       } else {
         Inst.addOperand(MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
         if (ImmediateShift)
@@ -565,21 +1066,29 @@ public:
       const bool LongResult = Opfield == 0b0101011 ||
                               Opfield == 0b0101111 ||
                               Opfield == 0b0111111;
+      const bool LongPairResult = Opfield == 0b0011000 ||
+                                  Opfield == 0b0011001 ||
+                                  Opfield == 0b0011101;
       const bool LongInput = Opfield == 0b1000000;
       const bool IsUnary = Opfield == 0b0000110 || Opfield == 0b1101110 ||
-                           Opfield == 0b0011010 || Opfield == 0b1100011;
+                           Opfield == 0b0011010 || Opfield == 0b1100011 ||
+                           Opfield == 0b1001010 || Opfield == 0b0001010;
       const bool SideB = (Word >> 1) & 1;
       const bool Cross = (Word >> 12) & 1;
       const bool Parallel = Word & 1;
-      if (Dst >= 16 || (LongResult && (Dst & 1)) || Src2 >= 16 ||
+      if (Dst >= 16 || ((LongResult || LongPairResult) && (Dst & 1)) ||
+          (LongPairResult && ((Src1 & 1) || (Src2 & 1))) || Src2 >= 16 ||
           (LongInput && (Src2 & 1)) ||
           (!IsUnary && Src1 >= 16) ||
           (Opfield == 0b0000110 && Src1 != 0) ||
           (Opfield == 0b0011010 && Src1 != 0) ||
           (Opfield == 0b1100011 && Src1 != 0) ||
+          (Opfield == 0b1001010 && Src1 != 0) ||
+          (Opfield == 0b0001010 && Src1 != 0) ||
           (Opfield == 0b1101110 && Src1 != 31) ||
           (LongInput && (Src1 != 0 || Cross)) ||
-          (Opfield == 0b0111111 && !Cross))
+          (Opfield == 0b0111111 && !Cross) ||
+          (Opfield == 0b0011101 && !Cross))
         return Fail;
       unsigned Opcode;
       bool CrossSrc1 = false;
@@ -588,6 +1097,8 @@ public:
       case 0b1101110: // NOT .L
       case 0b0011010: // ABS .L
       case 0b1100011: // NORM .L
+      case 0b1001010: // INTSP .L
+      case 0b0001010: // SPINT .L
       case 0b1000000: // SAT .L
         if (Opfield == 0b0000110)
           Opcode = SideB ? (Cross ? TMS320::NEG_L2X : TMS320::NEG_L2)
@@ -601,6 +1112,12 @@ public:
         else if (Opfield == 0b1100011)
           Opcode = SideB ? (Cross ? TMS320::NORM_L2X : TMS320::NORM_L2)
                          : (Cross ? TMS320::NORM_L1X : TMS320::NORM_L1);
+        else if (Opfield == 0b1001010)
+          Opcode = SideB ? (Cross ? TMS320::INTSP_L2X : TMS320::INTSP_L2)
+                         : (Cross ? TMS320::INTSP_L1X : TMS320::INTSP_L1);
+        else if (Opfield == 0b0001010)
+          Opcode = SideB ? (Cross ? TMS320::SPINT_L2X : TMS320::SPINT_L2)
+                         : (Cross ? TMS320::SPINT_L1X : TMS320::SPINT_L1);
         else
           Opcode = SideB ? TMS320::SAT_L2 : TMS320::SAT_L1;
         if (Pred.Enabled)
@@ -683,6 +1200,14 @@ public:
         Opcode = SideB ? (Cross ? TMS320::CMPLTU_L2X : TMS320::CMPLTU_L2)
                        : (Cross ? TMS320::CMPLTU_L1X : TMS320::CMPLTU_L1);
         break;
+      case 0b0010000:
+        Opcode = SideB ? (Cross ? TMS320::ADDSP_L2X : TMS320::ADDSP_L2)
+                       : (Cross ? TMS320::ADDSP_L1X : TMS320::ADDSP_L1);
+        break;
+      case 0b0010001:
+        Opcode = SideB ? (Cross ? TMS320::SUBSP_L2X : TMS320::SUBSP_L2)
+                       : (Cross ? TMS320::SUBSP_L1X : TMS320::SUBSP_L1);
+        break;
       case 0b1101011:
         Opcode = SideB ? (Cross ? TMS320::LMBD_L2X : TMS320::LMBD_L2)
                        : (Cross ? TMS320::LMBD_L1X : TMS320::LMBD_L1);
@@ -710,6 +1235,17 @@ public:
       case 0b0111111:
         Opcode = SideB ? TMS320::SUBU_L2X_SRC1 : TMS320::SUBU_L1X_SRC1;
         break;
+      case 0b0011000:
+        Opcode = SideB ? (Cross ? TMS320::ADDDP_L2X : TMS320::ADDDP_L2)
+                       : (Cross ? TMS320::ADDDP_L1X : TMS320::ADDDP_L1);
+        break;
+      case 0b0011001:
+        Opcode = SideB ? (Cross ? TMS320::SUBDP_L2X : TMS320::SUBDP_L2)
+                       : (Cross ? TMS320::SUBDP_L1X : TMS320::SUBDP_L1);
+        break;
+      case 0b0011101:
+        Opcode = SideB ? TMS320::SUBDP_L2X_SRC1 : TMS320::SUBDP_L1X_SRC1;
+        break;
       default:
         return Fail;
       }
@@ -719,6 +1255,26 @@ public:
           return Fail;
       }
       Inst.setOpcode(Opcode);
+      if (LongPairResult) {
+        Inst.addOperand(MCOperand::createReg(decodeRegisterPair(SideB, Dst)));
+        if (Pred.Enabled) {
+          Inst.addOperand(MCOperand::createReg(Pred.Reg));
+          Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+        }
+        if (Opfield == 0b0011101) {
+          Inst.addOperand(MCOperand::createReg(
+              decodeRegisterPair(SideB ^ Cross, Src1)));
+          Inst.addOperand(MCOperand::createReg(
+              decodeRegisterPair(SideB, Src2)));
+        } else {
+          Inst.addOperand(MCOperand::createReg(
+              decodeRegisterPair(SideB, Src1)));
+          Inst.addOperand(MCOperand::createReg(
+              decodeRegisterPair(SideB ^ Cross, Src2)));
+        }
+        Inst.addOperand(MCOperand::createImm(Parallel));
+        return Success;
+      }
       if (LongResult) {
         Inst.addOperand(MCOperand::createReg(decodeRegisterPair(SideB, Dst)));
         if (Pred.Enabled) {
@@ -749,6 +1305,75 @@ public:
       Inst.addOperand(MCOperand::createReg(
           decodeRegister(SideB ^ (Cross && !CrossSrc1), Src2)));
       Inst.addOperand(MCOperand::createImm(Parallel));
+      return Success;
+    }
+
+    // D2 long-immediate forms address data relative to B14 or B15. The base
+    // pointer is encoded by bit 7 and represented as an implicit MIR use.
+    if ((Word & 0x0C) == 0x0C) {
+      const unsigned LongOpcode = (Word >> 4) & 7;
+      const bool IsLoad = LongOpcode == 0b010 || LongOpcode == 0b001 ||
+                          LongOpcode == 0b100 || LongOpcode == 0b000 ||
+                          LongOpcode == 0b110;
+      const bool IsStore = LongOpcode == 0b011 || LongOpcode == 0b101 ||
+                           LongOpcode == 0b111;
+      if (!IsLoad && !IsStore)
+        return Fail;
+      Predicate Pred;
+      if (!decodePredicate(Word, Pred))
+        return Fail;
+      const bool DataSideB = (Word >> 1) & 1;
+      const bool Base15 = (Word >> 7) & 1;
+      const unsigned DataReg = (Word >> 23) & 0x1F;
+      if (DataReg >= 16)
+        return Fail;
+      static const unsigned LoadOpcodes[5][2][2] = {
+          {{TMS320::LDW_LONG_B14_T1, TMS320::LDW_LONG_B14_T2},
+           {TMS320::LDW_LONG_B15_T1, TMS320::LDW_LONG_B15_T2}},
+          {{TMS320::LDB_LONG_B14_T1, TMS320::LDB_LONG_B14_T2},
+           {TMS320::LDB_LONG_B15_T1, TMS320::LDB_LONG_B15_T2}},
+          {{TMS320::LDBU_LONG_B14_T1, TMS320::LDBU_LONG_B14_T2},
+           {TMS320::LDBU_LONG_B15_T1, TMS320::LDBU_LONG_B15_T2}},
+          {{TMS320::LDH_LONG_B14_T1, TMS320::LDH_LONG_B14_T2},
+           {TMS320::LDH_LONG_B15_T1, TMS320::LDH_LONG_B15_T2}},
+          {{TMS320::LDHU_LONG_B14_T1, TMS320::LDHU_LONG_B14_T2},
+           {TMS320::LDHU_LONG_B15_T1, TMS320::LDHU_LONG_B15_T2}},
+      };
+      static const unsigned StoreOpcodes[3][2][2] = {
+          {{TMS320::STW_LONG_B14_T1, TMS320::STW_LONG_B14_T2},
+           {TMS320::STW_LONG_B15_T1, TMS320::STW_LONG_B15_T2}},
+          {{TMS320::STB_LONG_B14_T1, TMS320::STB_LONG_B14_T2},
+           {TMS320::STB_LONG_B15_T1, TMS320::STB_LONG_B15_T2}},
+          {{TMS320::STH_LONG_B14_T1, TMS320::STH_LONG_B14_T2},
+           {TMS320::STH_LONG_B15_T1, TMS320::STH_LONG_B15_T2}},
+      };
+      unsigned MemoryKind;
+      switch (LongOpcode) {
+      case 0b110: MemoryKind = 0; break; // LDW
+      case 0b010: MemoryKind = 1; break; // LDB
+      case 0b001: MemoryKind = 2; break; // LDBU
+      case 0b100: MemoryKind = 3; break; // LDH
+      case 0b000: MemoryKind = 4; break; // LDHU
+      case 0b111: MemoryKind = 0; break; // STW
+      case 0b011: MemoryKind = 1; break; // STB
+      default: MemoryKind = 2; break;    // STH
+      }
+      unsigned Opcode = IsLoad
+                            ? LoadOpcodes[MemoryKind][Base15][DataSideB]
+                            : StoreOpcodes[MemoryKind][Base15][DataSideB];
+      if (Pred.Enabled)
+        Opcode = getPredicatedOpcode(Opcode);
+      Inst.setOpcode(Opcode);
+      if (IsLoad)
+        Inst.addOperand(MCOperand::createReg(decodeRegister(DataSideB, DataReg)));
+      if (Pred.Enabled) {
+        Inst.addOperand(MCOperand::createReg(Pred.Reg));
+        Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+      }
+      if (IsStore)
+        Inst.addOperand(MCOperand::createReg(decodeRegister(DataSideB, DataReg)));
+      Inst.addOperand(MCOperand::createImm((Word >> 8) & 0x7FFF));
+      Inst.addOperand(MCOperand::createImm(Word & 1));
       return Success;
     }
 

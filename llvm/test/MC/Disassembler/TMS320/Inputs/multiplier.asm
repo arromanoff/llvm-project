@@ -1,0 +1,14 @@
+    .text
+    MPY .M1 A1,A2,A3
+    MPY .M1X A1,B2,A3
+    MPYH .M1 A1,A2,A3
+    MPYHU .M2 B1,B2,B3
+    MPYU .M1 A1,A2,A3
+    MPYSU .M1 A1,A2,A3
+    MPYUS .M1 A1,A2,A3
+    SMPY .M1 A1,A2,A3
+    MPYLH .M1 A1,A2,A3
+    MPYI .M1 A1,A2,A3
+    MPYID .M1 A1,A2,A5:A4
+    MPYSP .M1 A1,A2,A3
+    [B0] MPY .M1 A1,A2,A3

@@ -19,6 +19,12 @@ def uimm4 : Operand<i32>;
 def uimm1 : Operand<i32>;
 def uimm3 : Operand<i32>;
 def uimm5 : Operand<i32>;
+def uimm15 : Operand<i32>;
+def simm5 : Operand<i32>;
+def uimm16 : Operand<i32>;
+def uimm16hi : Operand<i32> {
+  let PrintMethod = "printMoveHighOperand";
+}
 def simm16 : Operand<i32>;
 def brtarget : Operand<OtherVT> {
   let OperandType = "OPERAND_PCREL";
@@ -135,6 +141,38 @@ def ADDK_S1 : C6ADDK<0, "ADDK.S1 $imm,$dst ; p=$p">;
 def ADDK_S2 : C6ADDK<1, "ADDK.S2 $imm,$dst ; p=$p">;
 def ADDK_S1_PRED : C6PredADDK<0, "$cond$z ADDK.S1 $imm,$dst ; p=$p">;
 def ADDK_S2_PRED : C6PredADDK<1, "$cond$z ADDK.S2 $imm,$dst ; p=$p">;
+
+class C6MOVKH<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<16> imm; bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins GPR:$dst_in, uimm16hi:$imm, uimm1:$p);
+  let Constraints = "$dst = $dst_in";
+  let Inst{31-28} = 0;
+  let Inst{27-23} = dst;
+  let Inst{22-7} = imm;
+  let Inst{6-2} = 0b11010;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+}
+
+class C6PredMOVKH<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<16> imm; bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$dst_in,
+                           uimm16hi:$imm, uimm1:$p);
+  let Constraints = "$dst = $dst_in";
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-7} = imm;
+  let Inst{6-2} = 0b11010;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+def MVKH_S1 : C6MOVKH<0, "MVKH.S1 $imm,$dst ; p=$p">;
+def MVKH_S2 : C6MOVKH<1, "MVKH.S2 $imm,$dst ; p=$p">;
+def MVKH_S1_PRED : C6PredMOVKH<0,
+    "$cond$z MVKH.S1 $imm,$dst ; p=$p">;
+def MVKH_S2_PRED : C6PredMOVKH<1,
+    "$cond$z MVKH.S2 $imm,$dst ; p=$p">;
 
 class C6Binary<bit Side, bit Cross, bits<7> Opcode, string Mnemonic>
     : C6Inst<Mnemonic> {
@@ -385,11 +423,87 @@ multiclass C6LongSubForms {
 
 defm SUBU : C6LongSubForms;
 
+class C6LongPairBinary<bit Side, bit Cross, bits<7> Opcode,
+                       string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins GPRPair:$src1, GPRPair:$src2, uimm1:$p);
+  let Inst{31-28} = 0; let Inst{27-23} = dst;
+  let Inst{22-18} = src2; let Inst{17-13} = src1;
+  let Inst{12} = Cross; let Inst{11-5} = Opcode;
+  let Inst{4-2} = 0b110; let Inst{1} = Side; let Inst{0} = p;
+}
+
+class C6PredLongPairBinary<bit Side, bit Cross, bits<7> Opcode,
+                           string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src1;
+  bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPRPair:$src1,
+                           GPRPair:$src2, uimm1:$p);
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src2;
+  let Inst{17-13} = src1; let Inst{12} = Cross;
+  let Inst{11-5} = Opcode; let Inst{4-2} = 0b110;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+multiclass C6LongPairAddForms<string Mnemonic, bits<7> Opcode> {
+  def _L1 : C6LongPairBinary<0, 0, Opcode,
+      !strconcat(Mnemonic, ".L1 $src1,$src2,$dst ; p=$p")>;
+  def _L1X : C6LongPairBinary<0, 1, Opcode,
+      !strconcat(Mnemonic, ".L1X $src1,$src2,$dst ; p=$p")>;
+  def _L2 : C6LongPairBinary<1, 0, Opcode,
+      !strconcat(Mnemonic, ".L2 $src1,$src2,$dst ; p=$p")>;
+  def _L2X : C6LongPairBinary<1, 1, Opcode,
+      !strconcat(Mnemonic, ".L2X $src1,$src2,$dst ; p=$p")>;
+  def _L1_PRED : C6PredLongPairBinary<0, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".L1 $src1,$src2,$dst ; p=$p")>;
+  def _L1X_PRED : C6PredLongPairBinary<0, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".L1X $src1,$src2,$dst ; p=$p")>;
+  def _L2_PRED : C6PredLongPairBinary<1, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".L2 $src1,$src2,$dst ; p=$p")>;
+  def _L2X_PRED : C6PredLongPairBinary<1, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".L2X $src1,$src2,$dst ; p=$p")>;
+}
+
+multiclass C6LongPairSubForms {
+  def _L1 : C6LongPairBinary<0, 0, 0b0011001,
+      "SUBDP.L1 $src1,$src2,$dst ; p=$p">;
+  def _L1X : C6LongPairBinary<0, 1, 0b0011001,
+      "SUBDP.L1X $src1,$src2,$dst ; p=$p">;
+  def _L2 : C6LongPairBinary<1, 0, 0b0011001,
+      "SUBDP.L2 $src1,$src2,$dst ; p=$p">;
+  def _L2X : C6LongPairBinary<1, 1, 0b0011001,
+      "SUBDP.L2X $src1,$src2,$dst ; p=$p">;
+  def _L1X_SRC1 : C6LongPairBinary<0, 1, 0b0011101,
+      "SUBDP.L1X $src1,$src2,$dst ; p=$p">;
+  def _L2X_SRC1 : C6LongPairBinary<1, 1, 0b0011101,
+      "SUBDP.L2X $src1,$src2,$dst ; p=$p">;
+  def _L1_PRED : C6PredLongPairBinary<0, 0, 0b0011001,
+      "$cond$z SUBDP.L1 $src1,$src2,$dst ; p=$p">;
+  def _L1X_PRED : C6PredLongPairBinary<0, 1, 0b0011001,
+      "$cond$z SUBDP.L1X $src1,$src2,$dst ; p=$p">;
+  def _L2_PRED : C6PredLongPairBinary<1, 0, 0b0011001,
+      "$cond$z SUBDP.L2 $src1,$src2,$dst ; p=$p">;
+  def _L2X_PRED : C6PredLongPairBinary<1, 1, 0b0011001,
+      "$cond$z SUBDP.L2X $src1,$src2,$dst ; p=$p">;
+  def _L1X_SRC1_PRED : C6PredLongPairBinary<0, 1, 0b0011101,
+      "$cond$z SUBDP.L1X $src1,$src2,$dst ; p=$p">;
+  def _L2X_SRC1_PRED : C6PredLongPairBinary<1, 1, 0b0011101,
+      "$cond$z SUBDP.L2X $src1,$src2,$dst ; p=$p">;
+}
+
+defm ADDDP : C6LongPairAddForms<"ADDDP", 0b0011000>;
+defm SUBDP : C6LongPairSubForms;
+
 defm CMPEQ : C6CompareForms<"CMPEQ", 0b1010011>;
 defm CMPGT : C6CompareForms<"CMPGT", 0b1000111>;
 defm CMPGTU : C6CompareForms<"CMPGTU", 0b1001111>;
 defm CMPLT : C6CompareForms<"CMPLT", 0b1010111>;
 defm CMPLTU : C6CompareForms<"CMPLTU", 0b1011111>;
+defm ADDSP : C6CompareForms<"ADDSP", 0b0010000>;
+defm SUBSP : C6CompareForms<"SUBSP", 0b0010001>;
 
 multiclass C6IntegerBinaryForms<string Mnemonic, bits<7> Opcode> {
   def _L1 : C6Binary<0, 0, Opcode,
@@ -595,6 +709,8 @@ defm NEG : C6UnaryLForms<"NEG", 0, 0b0000110>;
 defm NOT : C6UnaryLForms<"NOT", 31, 0b1101110>;
 defm ABS : C6UnaryLForms<"ABS", 0, 0b0011010>;
 defm NORM : C6UnaryLForms<"NORM", 0, 0b1100011>;
+defm INTSP : C6UnaryLForms<"INTSP", 0, 0b1001010>;
+defm SPINT : C6UnaryLForms<"SPINT", 0, 0b0001010>;
 
 class C6UnaryLong<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
   bits<5> dst; bits<5> src; bits<1> p;
@@ -879,6 +995,70 @@ multiclass C6BitfieldConstForms<string Mnemonic, bits<6> Opcode> {
 defm CLR : C6BitfieldConstForms<"CLR", 0b110010>;
 defm SET : C6BitfieldConstForms<"SET", 0b100010>;
 
+class C6PredBitfieldReg<bit Side, bit Cross, bits<6> Opcode,
+                       string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src1;
+  bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src2,
+                           GPR:$src1, uimm1:$p);
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src2;
+  let Inst{17-13} = src1; let Inst{12} = Cross;
+  let Inst{11-6} = Opcode; let Inst{5-2} = 0b1000;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+multiclass C6BitfieldRegForms<string Mnemonic, bits<6> Opcode> {
+  def _S1 : C6Inst<!strconcat(Mnemonic, ".S1 $src2,$src1,$dst ; p=$p")> {
+    bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+    let OutOperandList = (outs GPR:$dst);
+    let InOperandList = (ins GPR:$src2, GPR:$src1, uimm1:$p);
+    let Inst{31-28} = 0; let Inst{27-23} = dst;
+    let Inst{22-18} = src2; let Inst{17-13} = src1;
+    let Inst{12} = 0; let Inst{11-6} = Opcode;
+    let Inst{5-2} = 0b1000; let Inst{1} = 0; let Inst{0} = p;
+  }
+  def _S1X : C6Inst<!strconcat(Mnemonic, ".S1X $src2,$src1,$dst ; p=$p")> {
+    bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+    let OutOperandList = (outs GPR:$dst);
+    let InOperandList = (ins GPR:$src2, GPR:$src1, uimm1:$p);
+    let Inst{31-28} = 0; let Inst{27-23} = dst;
+    let Inst{22-18} = src2; let Inst{17-13} = src1;
+    let Inst{12} = 1; let Inst{11-6} = Opcode;
+    let Inst{5-2} = 0b1000; let Inst{1} = 0; let Inst{0} = p;
+  }
+  def _S2 : C6Inst<!strconcat(Mnemonic, ".S2 $src2,$src1,$dst ; p=$p")> {
+    bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+    let OutOperandList = (outs GPR:$dst);
+    let InOperandList = (ins GPR:$src2, GPR:$src1, uimm1:$p);
+    let Inst{31-28} = 0; let Inst{27-23} = dst;
+    let Inst{22-18} = src2; let Inst{17-13} = src1;
+    let Inst{12} = 0; let Inst{11-6} = Opcode;
+    let Inst{5-2} = 0b1000; let Inst{1} = 1; let Inst{0} = p;
+  }
+  def _S2X : C6Inst<!strconcat(Mnemonic, ".S2X $src2,$src1,$dst ; p=$p")> {
+    bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+    let OutOperandList = (outs GPR:$dst);
+    let InOperandList = (ins GPR:$src2, GPR:$src1, uimm1:$p);
+    let Inst{31-28} = 0; let Inst{27-23} = dst;
+    let Inst{22-18} = src2; let Inst{17-13} = src1;
+    let Inst{12} = 1; let Inst{11-6} = Opcode;
+    let Inst{5-2} = 0b1000; let Inst{1} = 1; let Inst{0} = p;
+  }
+  def _S1_PRED : C6PredBitfieldReg<0, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S1 $src2,$src1,$dst ; p=$p")>;
+  def _S1X_PRED : C6PredBitfieldReg<0, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S1X $src2,$src1,$dst ; p=$p")>;
+  def _S2_PRED : C6PredBitfieldReg<1, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S2 $src2,$src1,$dst ; p=$p")>;
+  def _S2X_PRED : C6PredBitfieldReg<1, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S2X $src2,$src1,$dst ; p=$p")>;
+}
+
+defm CLR_REG : C6BitfieldRegForms<"CLR", 0b111111>;
+defm SET_REG : C6BitfieldRegForms<"SET", 0b111011>;
+
 multiclass C6SPackedBinaryForms<string Mnemonic, bits<6> Opcode> {
   def _S1 : C6Inst<!strconcat(Mnemonic, ".S1 $src1,$src2,$dst ; p=$p")> {
     bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
@@ -972,6 +1152,378 @@ multiclass C6SPackedBinaryForms<string Mnemonic, bits<6> Opcode> {
 
 defm ADD2 : C6SPackedBinaryForms<"ADD2", 0b000001>;
 defm SUB2 : C6SPackedBinaryForms<"SUB2", 0b010001>;
+defm ADD : C6SPackedBinaryForms<"ADD", 0b000111>;
+defm SUB : C6SPackedBinaryForms<"SUB", 0b010111>;
+defm AND : C6SPackedBinaryForms<"AND", 0b011111>;
+defm OR : C6SPackedBinaryForms<"OR", 0b011011>;
+defm XOR : C6SPackedBinaryForms<"XOR", 0b001011>;
+
+class C6SUnary<bit Side, bit Cross, bits<6> Opcode,
+               string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<5> src; bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins GPR:$src, uimm1:$p);
+  let Inst{31-28} = 0; let Inst{27-23} = dst;
+  let Inst{22-18} = src; let Inst{17-13} = 0;
+  let Inst{12} = Cross; let Inst{11-6} = Opcode;
+  let Inst{5-2} = 0b1000; let Inst{1} = Side; let Inst{0} = p;
+}
+
+class C6PredSUnary<bit Side, bit Cross, bits<6> Opcode,
+                   string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src; bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src, uimm1:$p);
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src;
+  let Inst{17-13} = 0; let Inst{12} = Cross;
+  let Inst{11-6} = Opcode; let Inst{5-2} = 0b1000;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+multiclass C6SUnaryForms<string Mnemonic, bits<6> Opcode> {
+  def _S1 : C6SUnary<0, 0, Opcode, !strconcat(Mnemonic, ".S1 $src,$dst ; p=$p")>;
+  def _S1X : C6SUnary<0, 1, Opcode, !strconcat(Mnemonic, ".S1X $src,$dst ; p=$p")>;
+  def _S2 : C6SUnary<1, 0, Opcode, !strconcat(Mnemonic, ".S2 $src,$dst ; p=$p")>;
+  def _S2X : C6SUnary<1, 1, Opcode, !strconcat(Mnemonic, ".S2X $src,$dst ; p=$p")>;
+  def _S1_PRED : C6PredSUnary<0, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S1 $src,$dst ; p=$p")>;
+  def _S1X_PRED : C6PredSUnary<0, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S1X $src,$dst ; p=$p")>;
+  def _S2_PRED : C6PredSUnary<1, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S2 $src,$dst ; p=$p")>;
+  def _S2X_PRED : C6PredSUnary<1, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S2X $src,$dst ; p=$p")>;
+}
+
+defm ABSSP : C6SUnaryForms<"ABSSP", 0b111100>;
+defm RCPSP : C6SUnaryForms<"RCPSP", 0b111101>;
+defm RSQRSP : C6SUnaryForms<"RSQRSP", 0b111110>;
+
+class C6SUnaryPair<bit Side, bits<6> Opcode,
+                   string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<5> src; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins GPRPair:$src, uimm1:$p);
+  let Inst{31-28} = 0; let Inst{27-23} = dst;
+  let Inst{22-18} = src; let Inst{17-13} = 0;
+  let Inst{12} = 0; let Inst{11-6} = Opcode;
+  let Inst{5-2} = 0b1000; let Inst{1} = Side; let Inst{0} = p;
+}
+
+class C6PredSUnaryPair<bit Side, bits<6> Opcode,
+                       string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPRPair:$src,
+                           uimm1:$p);
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src;
+  let Inst{17-13} = 0; let Inst{12} = 0;
+  let Inst{11-6} = Opcode; let Inst{5-2} = 0b1000;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+multiclass C6SUnaryPairForms<string Mnemonic, bits<6> Opcode> {
+  def _S1 : C6SUnaryPair<0, Opcode,
+      !strconcat(Mnemonic, ".S1 $src,$dst ; p=$p")>;
+  def _S2 : C6SUnaryPair<1, Opcode,
+      !strconcat(Mnemonic, ".S2 $src,$dst ; p=$p")>;
+  def _S1_PRED : C6PredSUnaryPair<0, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S1 $src,$dst ; p=$p")>;
+  def _S2_PRED : C6PredSUnaryPair<1, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S2 $src,$dst ; p=$p")>;
+}
+
+defm ABSDP : C6SUnaryPairForms<"ABSDP", 0b101100>;
+defm RCPDP : C6SUnaryPairForms<"RCPDP", 0b101101>;
+defm RSQRDP : C6SUnaryPairForms<"RSQRDP", 0b101110>;
+
+class C6SBinaryImm<bit Side, bit Cross, bit Signed, bits<6> Opcode,
+                   string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = !if(Signed,
+      (ins simm5:$src1, GPR:$src2, uimm1:$p),
+      (ins uimm5:$src1, GPR:$src2, uimm1:$p));
+  let Inst{31-28} = 0; let Inst{27-23} = dst;
+  let Inst{22-18} = src2; let Inst{17-13} = src1;
+  let Inst{12} = Cross; let Inst{11-6} = Opcode;
+  let Inst{5-2} = 0b1000; let Inst{1} = Side; let Inst{0} = p;
+}
+
+class C6PredSBinaryImm<bit Side, bit Cross, bit Signed,
+                       bits<6> Opcode, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src1; bits<5> src2;
+  bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = !if(Signed,
+      (ins condReg:$cond, condZero:$z, simm5:$src1, GPR:$src2, uimm1:$p),
+      (ins condReg:$cond, condZero:$z, uimm5:$src1, GPR:$src2, uimm1:$p));
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src2;
+  let Inst{17-13} = src1; let Inst{12} = Cross;
+  let Inst{11-6} = Opcode; let Inst{5-2} = 0b1000;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+multiclass C6SBinaryImmForms<string Mnemonic, bit Signed,
+                            bits<6> Opcode> {
+  def _S1 : C6SBinaryImm<0, 0, Signed, Opcode,
+      !strconcat(Mnemonic, ".S1 $src1,$src2,$dst ; p=$p")>;
+  def _S1X : C6SBinaryImm<0, 1, Signed, Opcode,
+      !strconcat(Mnemonic, ".S1X $src1,$src2,$dst ; p=$p")>;
+  def _S2 : C6SBinaryImm<1, 0, Signed, Opcode,
+      !strconcat(Mnemonic, ".S2 $src1,$src2,$dst ; p=$p")>;
+  def _S2X : C6SBinaryImm<1, 1, Signed, Opcode,
+      !strconcat(Mnemonic, ".S2X $src1,$src2,$dst ; p=$p")>;
+  def _S1_PRED : C6PredSBinaryImm<0, 0, Signed, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S1 $src1,$src2,$dst ; p=$p")>;
+  def _S1X_PRED : C6PredSBinaryImm<0, 1, Signed, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S1X $src1,$src2,$dst ; p=$p")>;
+  def _S2_PRED : C6PredSBinaryImm<1, 0, Signed, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S2 $src1,$src2,$dst ; p=$p")>;
+  def _S2X_PRED : C6PredSBinaryImm<1, 1, Signed, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".S2X $src1,$src2,$dst ; p=$p")>;
+}
+
+defm ADD_IMM : C6SBinaryImmForms<"ADD", 1, 0b000110>;
+defm SUB_IMM : C6SBinaryImmForms<"SUB", 1, 0b010110>;
+defm AND_IMM : C6SBinaryImmForms<"AND", 1, 0b011110>;
+defm OR_IMM : C6SBinaryImmForms<"OR", 0, 0b011010>;
+defm XOR_IMM : C6SBinaryImmForms<"XOR", 1, 0b001010>;
+
+class C6PredMBinary<bit Side, bit Cross, bits<5> Opcode,
+                    string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src1;
+  bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src1,
+                           GPR:$src2, uimm1:$p);
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src2;
+  let Inst{17-13} = src1; let Inst{12} = Cross;
+  let Inst{11-7} = Opcode; let Inst{6-2} = 0;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+multiclass C6MBinaryForms<string Mnemonic, bits<5> Opcode> {
+  def _M1 : C6Inst<!strconcat(Mnemonic, ".M1 $src1,$src2,$dst ; p=$p")> {
+    bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+    let OutOperandList = (outs GPR:$dst);
+    let InOperandList = (ins GPR:$src1, GPR:$src2, uimm1:$p);
+    let Inst{31-28} = 0; let Inst{27-23} = dst;
+    let Inst{22-18} = src2; let Inst{17-13} = src1;
+    let Inst{12} = 0; let Inst{11-7} = Opcode;
+    let Inst{6-2} = 0; let Inst{1} = 0; let Inst{0} = p;
+  }
+  def _M1X : C6Inst<!strconcat(Mnemonic, ".M1X $src1,$src2,$dst ; p=$p")> {
+    bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+    let OutOperandList = (outs GPR:$dst);
+    let InOperandList = (ins GPR:$src1, GPR:$src2, uimm1:$p);
+    let Inst{31-28} = 0; let Inst{27-23} = dst;
+    let Inst{22-18} = src2; let Inst{17-13} = src1;
+    let Inst{12} = 1; let Inst{11-7} = Opcode;
+    let Inst{6-2} = 0; let Inst{1} = 0; let Inst{0} = p;
+  }
+  def _M2 : C6Inst<!strconcat(Mnemonic, ".M2 $src1,$src2,$dst ; p=$p")> {
+    bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+    let OutOperandList = (outs GPR:$dst);
+    let InOperandList = (ins GPR:$src1, GPR:$src2, uimm1:$p);
+    let Inst{31-28} = 0; let Inst{27-23} = dst;
+    let Inst{22-18} = src2; let Inst{17-13} = src1;
+    let Inst{12} = 0; let Inst{11-7} = Opcode;
+    let Inst{6-2} = 0; let Inst{1} = 1; let Inst{0} = p;
+  }
+  def _M2X : C6Inst<!strconcat(Mnemonic, ".M2X $src1,$src2,$dst ; p=$p")> {
+    bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+    let OutOperandList = (outs GPR:$dst);
+    let InOperandList = (ins GPR:$src1, GPR:$src2, uimm1:$p);
+    let Inst{31-28} = 0; let Inst{27-23} = dst;
+    let Inst{22-18} = src2; let Inst{17-13} = src1;
+    let Inst{12} = 1; let Inst{11-7} = Opcode;
+    let Inst{6-2} = 0; let Inst{1} = 1; let Inst{0} = p;
+  }
+  def _M1_PRED : C6PredMBinary<0, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".M1 $src1,$src2,$dst ; p=$p")>;
+  def _M1X_PRED : C6PredMBinary<0, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".M1X $src1,$src2,$dst ; p=$p")>;
+  def _M2_PRED : C6PredMBinary<1, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".M2 $src1,$src2,$dst ; p=$p")>;
+  def _M2X_PRED : C6PredMBinary<1, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic, ".M2X $src1,$src2,$dst ; p=$p")>;
+}
+
+defm MPY : C6MBinaryForms<"MPY", 0b11001>;
+defm MPYH : C6MBinaryForms<"MPYH", 0b00001>;
+defm MPYHU : C6MBinaryForms<"MPYHU", 0b00111>;
+defm MPYU : C6MBinaryForms<"MPYU", 0b11111>;
+defm MPYSU : C6MBinaryForms<"MPYSU", 0b11011>;
+defm MPYUS : C6MBinaryForms<"MPYUS", 0b11101>;
+defm SMPY : C6MBinaryForms<"SMPY", 0b11010>;
+defm MPYLH : C6MBinaryForms<"MPYLH", 0b10001>;
+defm MPYHL : C6MBinaryForms<"MPYHL", 0b01001>;
+defm MPYHLU : C6MBinaryForms<"MPYHLU", 0b01111>;
+defm MPYHSLU : C6MBinaryForms<"MPYHSLU", 0b01011>;
+defm MPYHSU : C6MBinaryForms<"MPYHSU", 0b00011>;
+defm MPYHULS : C6MBinaryForms<"MPYHULS", 0b01101>;
+defm MPYHUS : C6MBinaryForms<"MPYHUS", 0b00101>;
+defm MPYLHU : C6MBinaryForms<"MPYLHU", 0b10111>;
+defm MPYLSHU : C6MBinaryForms<"MPYLSHU", 0b10011>;
+defm MPYLUHS : C6MBinaryForms<"MPYLUHS", 0b10101>;
+defm SMPYH : C6MBinaryForms<"SMPYH", 0b00010>;
+defm SMPYHL : C6MBinaryForms<"SMPYHL", 0b01010>;
+defm SMPYLH : C6MBinaryForms<"SMPYLH", 0b10010>;
+defm MPYI : C6MBinaryForms<"MPYI", 0b00100>;
+
+class C6LongMBinary<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins GPR:$src1, GPR:$src2, uimm1:$p);
+  let Inst{31-28} = 0;
+  let Inst{27-23} = dst;
+  let Inst{22-18} = src2;
+  let Inst{17-13} = src1;
+  let Inst{12} = Cross;
+  let Inst{11-7} = 0b01000;
+  let Inst{6-2} = 0;
+  let Inst{1} = Side;
+  let Inst{0} = p;
+}
+
+class C6PredLongMBinary<bit Side, bit Cross,
+                        string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src1;
+  bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src1,
+                           GPR:$src2, uimm1:$p);
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src2;
+  let Inst{17-13} = src1; let Inst{12} = Cross;
+  let Inst{11-7} = 0b01000; let Inst{6-2} = 0;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+multiclass C6LongMBinaryForms<string Mnemonic> {
+  def _M1 : C6LongMBinary<0, 0,
+      !strconcat(Mnemonic, ".M1 $src1,$src2,$dst ; p=$p")>;
+  def _M1X : C6LongMBinary<0, 1,
+      !strconcat(Mnemonic, ".M1X $src1,$src2,$dst ; p=$p")>;
+  def _M2 : C6LongMBinary<1, 0,
+      !strconcat(Mnemonic, ".M2 $src1,$src2,$dst ; p=$p")>;
+  def _M2X : C6LongMBinary<1, 1,
+      !strconcat(Mnemonic, ".M2X $src1,$src2,$dst ; p=$p")>;
+  def _M1_PRED : C6PredLongMBinary<0, 0,
+      !strconcat("$cond$z ", Mnemonic, ".M1 $src1,$src2,$dst ; p=$p")>;
+  def _M1X_PRED : C6PredLongMBinary<0, 1,
+      !strconcat("$cond$z ", Mnemonic, ".M1X $src1,$src2,$dst ; p=$p")>;
+  def _M2_PRED : C6PredLongMBinary<1, 0,
+      !strconcat("$cond$z ", Mnemonic, ".M2 $src1,$src2,$dst ; p=$p")>;
+  def _M2X_PRED : C6PredLongMBinary<1, 1,
+      !strconcat("$cond$z ", Mnemonic, ".M2X $src1,$src2,$dst ; p=$p")>;
+}
+
+defm MPYID : C6LongMBinaryForms<"MPYID">;
+defm MPYSP : C6MBinaryForms<"MPYSP", 0b11100>;
+
+class C6MPYSPDP<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins GPR:$src1, GPRPair:$src2, uimm1:$p);
+  let Inst{31-28} = 0; let Inst{27-23} = dst;
+  let Inst{22-18} = src2; let Inst{17-13} = src1;
+  let Inst{12} = 0; let Inst{11} = 0; let Inst{10-6} = 0b10110;
+  let Inst{5-2} = 0b1100; let Inst{1} = Side; let Inst{0} = p;
+}
+
+class C6PredMPYSPDP<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src1;
+  bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src1,
+                           GPRPair:$src2, uimm1:$p);
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src2;
+  let Inst{17-13} = src1; let Inst{12} = 0; let Inst{11} = 0;
+  let Inst{10-6} = 0b10110; let Inst{5-2} = 0b1100;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+class C6MPYSP2DP<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins GPR:$src1, GPR:$src2, uimm1:$p);
+  let Inst{31-28} = 0; let Inst{27-23} = dst;
+  let Inst{22-18} = src2; let Inst{17-13} = src1;
+  let Inst{12} = 0; let Inst{11} = 0; let Inst{10-6} = 0b10111;
+  let Inst{5-2} = 0b1100; let Inst{1} = Side; let Inst{0} = p;
+}
+
+class C6PredMPYSP2DP<bit Side, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src1;
+  bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src1,
+                           GPR:$src2, uimm1:$p);
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src2;
+  let Inst{17-13} = src1; let Inst{12} = 0; let Inst{11} = 0;
+  let Inst{10-6} = 0b10111; let Inst{5-2} = 0b1100;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+def MPYSPDP_M1 : C6MPYSPDP<0, "MPYSPDP.M1 $src1,$src2,$dst ; p=$p">;
+def MPYSPDP_M2 : C6MPYSPDP<1, "MPYSPDP.M2 $src1,$src2,$dst ; p=$p">;
+def MPYSPDP_M1_PRED : C6PredMPYSPDP<0,
+    "$cond$z MPYSPDP.M1 $src1,$src2,$dst ; p=$p">;
+def MPYSPDP_M2_PRED : C6PredMPYSPDP<1,
+    "$cond$z MPYSPDP.M2 $src1,$src2,$dst ; p=$p">;
+def MPYSP2DP_M1 : C6MPYSP2DP<0,
+    "MPYSP2DP.M1 $src1,$src2,$dst ; p=$p">;
+def MPYSP2DP_M2 : C6MPYSP2DP<1,
+    "MPYSP2DP.M2 $src1,$src2,$dst ; p=$p">;
+def MPYSP2DP_M1_PRED : C6PredMPYSP2DP<0,
+    "$cond$z MPYSP2DP.M1 $src1,$src2,$dst ; p=$p">;
+def MPYSP2DP_M2_PRED : C6PredMPYSP2DP<1,
+    "$cond$z MPYSP2DP.M2 $src1,$src2,$dst ; p=$p">;
+
+class C6MPYDP<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<5> src1; bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins GPRPair:$src1, GPRPair:$src2, uimm1:$p);
+  let Inst{31-28} = 0; let Inst{27-23} = dst;
+  let Inst{22-18} = src2; let Inst{17-13} = src1;
+  let Inst{12} = Cross; let Inst{11} = 0;
+  let Inst{10-6} = 0b11100; let Inst{5-2} = 0;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+class C6PredMPYDP<bit Side, bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<5> src1;
+  bits<5> src2; bits<1> p;
+  let OutOperandList = (outs GPRPair:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPRPair:$src1,
+                           GPRPair:$src2, uimm1:$p);
+  let Inst{31-29} = creg; let Inst{28} = z;
+  let Inst{27-23} = dst; let Inst{22-18} = src2;
+  let Inst{17-13} = src1; let Inst{12} = Cross; let Inst{11} = 0;
+  let Inst{10-6} = 0b11100; let Inst{5-2} = 0;
+  let Inst{1} = Side; let Inst{0} = p;
+}
+
+def MPYDP_M1 : C6MPYDP<0, 0, "MPYDP.M1 $src1,$src2,$dst ; p=$p">;
+def MPYDP_M1X : C6MPYDP<0, 1, "MPYDP.M1X $src1,$src2,$dst ; p=$p">;
+def MPYDP_M2 : C6MPYDP<1, 0, "MPYDP.M2 $src1,$src2,$dst ; p=$p">;
+def MPYDP_M2X : C6MPYDP<1, 1, "MPYDP.M2X $src1,$src2,$dst ; p=$p">;
+def MPYDP_M1_PRED : C6PredMPYDP<0, 0,
+    "$cond$z MPYDP.M1 $src1,$src2,$dst ; p=$p">;
+def MPYDP_M1X_PRED : C6PredMPYDP<0, 1,
+    "$cond$z MPYDP.M1X $src1,$src2,$dst ; p=$p">;
+def MPYDP_M2_PRED : C6PredMPYDP<1, 0,
+    "$cond$z MPYDP.M2 $src1,$src2,$dst ; p=$p">;
+def MPYDP_M2X_PRED : C6PredMPYDP<1, 1,
+    "$cond$z MPYDP.M2X $src1,$src2,$dst ; p=$p">;
 
 class C6Branch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
   bits<5> src;
@@ -1184,6 +1736,131 @@ class C6PredStoreMem<bit Side, bit RegisterOffset, bits<5> Opcode,
   let Inst{0} = p;
   let mayStore = 1;
 }
+
+class C6LongLoad<bit DataSide, bit Base15, bits<3> Opcode,
+                 string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> dst; bits<15> offset; bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins uimm15:$offset, uimm1:$p);
+  let Inst{31-28} = 0;
+  let Inst{27-23} = dst;
+  let Inst{22-8} = offset;
+  let Inst{7} = Base15;
+  let Inst{6-4} = Opcode;
+  let Inst{3-2} = 0b11;
+  let Inst{1} = DataSide;
+  let Inst{0} = p;
+  let Uses = !if(Base15, [B15], [B14]);
+  let mayLoad = 1;
+}
+
+class C6PredLongLoad<bit DataSide, bit Base15, bits<3> Opcode,
+                     string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> dst; bits<15> offset; bits<1> p;
+  let OutOperandList = (outs GPR:$dst);
+  let InOperandList = (ins condReg:$cond, condZero:$z, uimm15:$offset,
+                           uimm1:$p);
+  let Inst{31-29} = creg;
+  let Inst{28} = z;
+  let Inst{27-23} = dst;
+  let Inst{22-8} = offset;
+  let Inst{7} = Base15;
+  let Inst{6-4} = Opcode;
+  let Inst{3-2} = 0b11;
+  let Inst{1} = DataSide;
+  let Inst{0} = p;
+  let Uses = !if(Base15, [B15], [B14]);
+  let mayLoad = 1;
+}
+
+class C6LongStore<bit DataSide, bit Base15, bits<3> Opcode,
+                  string Mnemonic> : C6Inst<Mnemonic> {
+  bits<5> src; bits<15> offset; bits<1> p;
+  let InOperandList = (ins GPR:$src, uimm15:$offset, uimm1:$p);
+  let Inst{31-28} = 0;
+  let Inst{27-23} = src;
+  let Inst{22-8} = offset;
+  let Inst{7} = Base15;
+  let Inst{6-4} = Opcode;
+  let Inst{3-2} = 0b11;
+  let Inst{1} = DataSide;
+  let Inst{0} = p;
+  let Uses = !if(Base15, [B15], [B14]);
+  let mayStore = 1;
+}
+
+class C6PredLongStore<bit DataSide, bit Base15, bits<3> Opcode,
+                      string Mnemonic> : C6Inst<Mnemonic> {
+  bits<3> creg; bits<1> z; bits<5> src; bits<15> offset; bits<1> p;
+  let InOperandList = (ins condReg:$cond, condZero:$z, GPR:$src,
+                           uimm15:$offset, uimm1:$p);
+  let Inst{31-29} = creg;
+  let Inst{28} = z;
+  let Inst{27-23} = src;
+  let Inst{22-8} = offset;
+  let Inst{7} = Base15;
+  let Inst{6-4} = Opcode;
+  let Inst{3-2} = 0b11;
+  let Inst{1} = DataSide;
+  let Inst{0} = p;
+  let Uses = !if(Base15, [B15], [B14]);
+  let mayStore = 1;
+}
+
+multiclass C6LongLoadForms<string Mnemonic, bits<3> Opcode> {
+  def _B14_T1 : C6LongLoad<0, 0, Opcode,
+      !strconcat(Mnemonic, ".D2 *+B14[$offset],$dst ; p=$p")>;
+  def _B14_T2 : C6LongLoad<1, 0, Opcode,
+      !strconcat(Mnemonic, ".D2 *+B14[$offset],$dst ; p=$p")>;
+  def _B15_T1 : C6LongLoad<0, 1, Opcode,
+      !strconcat(Mnemonic, ".D2 *+B15[$offset],$dst ; p=$p")>;
+  def _B15_T2 : C6LongLoad<1, 1, Opcode,
+      !strconcat(Mnemonic, ".D2 *+B15[$offset],$dst ; p=$p")>;
+  def _B14_T1_PRED : C6PredLongLoad<0, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 *+B14[$offset],$dst ; p=$p")>;
+  def _B14_T2_PRED : C6PredLongLoad<1, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 *+B14[$offset],$dst ; p=$p")>;
+  def _B15_T1_PRED : C6PredLongLoad<0, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 *+B15[$offset],$dst ; p=$p")>;
+  def _B15_T2_PRED : C6PredLongLoad<1, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 *+B15[$offset],$dst ; p=$p")>;
+}
+
+multiclass C6LongStoreForms<string Mnemonic, bits<3> Opcode> {
+  def _B14_T1 : C6LongStore<0, 0, Opcode,
+      !strconcat(Mnemonic, ".D2 $src,*+B14[$offset] ; p=$p")>;
+  def _B14_T2 : C6LongStore<1, 0, Opcode,
+      !strconcat(Mnemonic, ".D2 $src,*+B14[$offset] ; p=$p")>;
+  def _B15_T1 : C6LongStore<0, 1, Opcode,
+      !strconcat(Mnemonic, ".D2 $src,*+B15[$offset] ; p=$p")>;
+  def _B15_T2 : C6LongStore<1, 1, Opcode,
+      !strconcat(Mnemonic, ".D2 $src,*+B15[$offset] ; p=$p")>;
+  def _B14_T1_PRED : C6PredLongStore<0, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 $src,*+B14[$offset] ; p=$p")>;
+  def _B14_T2_PRED : C6PredLongStore<1, 0, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 $src,*+B14[$offset] ; p=$p")>;
+  def _B15_T1_PRED : C6PredLongStore<0, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 $src,*+B15[$offset] ; p=$p")>;
+  def _B15_T2_PRED : C6PredLongStore<1, 1, Opcode,
+      !strconcat("$cond$z ", Mnemonic,
+                 ".D2 $src,*+B15[$offset] ; p=$p")>;
+}
+
+defm LDB_LONG : C6LongLoadForms<"LDB", 0b010>;
+defm LDBU_LONG : C6LongLoadForms<"LDBU", 0b001>;
+defm LDH_LONG : C6LongLoadForms<"LDH", 0b100>;
+defm LDHU_LONG : C6LongLoadForms<"LDHU", 0b000>;
+defm LDW_LONG : C6LongLoadForms<"LDW", 0b110>;
+defm STB_LONG : C6LongStoreForms<"STB", 0b011>;
+defm STH_LONG : C6LongStoreForms<"STH", 0b101>;
+defm STW_LONG : C6LongStoreForms<"STW", 0b111>;
 
 class C6UpdateLoadWord<bit Side, bit RegisterOffset, bits<4> Mode,
                        string Mnemonic> : C6Inst<Mnemonic> {

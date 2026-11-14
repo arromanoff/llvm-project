@@ -1,0 +1,5 @@
+    .text
+    ABSDP .S1 A1:A0,A3:A2
+    RCPDP .S2 B1:B0,B3:B2
+    RSQRDP .S1 A1:A0,A3:A2
+    [B0] ABSDP .S1 A1:A0,A3:A2

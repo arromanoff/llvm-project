@@ -1,0 +1,10 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# MVKH and MVKLH share the same binary encoding; print the constant in its
+# high-half position, as the canonical MVKH mnemonic specifies.
+# CHECK: MVKH.S1 0x12340000,A1 ; p=0
+0x68 0x1a 0x89 0x00
+# CHECK: MVKH.S2 0x12340000,B2 ; p=0
+0x6a 0x1a 0x09 0x01
+# CHECK: [B0] MVKH.S1 0x12340000,A1 ; p=0
+0x68 0x1a 0x89 0x20

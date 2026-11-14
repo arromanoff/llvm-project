@@ -1,0 +1,9 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# Double-precision multiply using register pairs.
+# CHECK: MPYDP.M1 A1:A0,A3:A2,A5:A4 ; p=0
+0x00 0x07 0x08 0x02
+# CHECK: MPYDP.M2 B1:B0,B3:B2,B5:B4 ; p=0
+0x02 0x07 0x08 0x02
+# CHECK: [B0] MPYDP.M1 A1:A0,A3:A2,A5:A4 ; p=0
+0x00 0x07 0x08 0x22

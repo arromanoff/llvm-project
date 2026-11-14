@@ -63,6 +63,12 @@ void TMS320InstPrinter::printConditionOperand(const MCInst *MI, int OpNo,
 void TMS320InstPrinter::printHiddenOperand(const MCInst *, int,
                                            raw_ostream &) {}
 
+void TMS320InstPrinter::printMoveHighOperand(const MCInst *MI, unsigned OpNo,
+                                             raw_ostream &OS) {
+  const uint64_t Value = static_cast<uint16_t>(MI->getOperand(OpNo).getImm());
+  OS << format_hex(Value << 16, 10);
+}
+
 void TMS320InstPrinter::printInst(const MCInst *MI, uint64_t Address,
                                   StringRef Annot, const MCSubtargetInfo &,
                                   raw_ostream &OS) {

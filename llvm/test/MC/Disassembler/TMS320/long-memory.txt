@@ -1,0 +1,17 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# D2 15-bit constant-offset forms based on B14/B15 (TI CGT vectors).
+# CHECK: LDW.D2 *+B14[100],A1 ; p=0
+0x6c 0x64 0x80 0x00
+# CHECK: LDB.D2 *+B15[255],B2 ; p=0
+0xae 0xff 0x00 0x01
+# CHECK: LDHU.D2 *+B14[120],A3 ; p=0
+0x0c 0x78 0x80 0x01
+# CHECK: STB.D2 A4,*+B15[250] ; p=0
+0xbc 0xfa 0x00 0x02
+# CHECK: STH.D2 B5,*+B14[80] ; p=0
+0x5e 0x50 0x80 0x02
+# CHECK: STW.D2 A6,*+B15[64] ; p=0
+0xfc 0x40 0x00 0x03
+# CHECK: [B0] LDW.D2 *+B14[100],A1 ; p=0
+0x6c 0x64 0x80 0x20

@@ -1,0 +1,11 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# C67x+ single-precision floating .L arithmetic forms.
+# CHECK: ADDSP.L1 A1,A2,A3 ; p=0
+0x18 0x22 0x88 0x01
+# CHECK: ADDSP.L2X B1,A2,B3 ; p=0
+0x1a 0x32 0x88 0x01
+# CHECK: SUBSP.L1 A1,A2,A3 ; p=0
+0x38 0x22 0x88 0x01
+# CHECK: [B0] ADDSP.L1 A1,A2,A3 ; p=0
+0x18 0x22 0x88 0x21

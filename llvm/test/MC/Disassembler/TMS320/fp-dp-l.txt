@@ -1,0 +1,13 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
+
+# Double-precision .L add/subtract register-pair forms.
+# CHECK: ADDDP.L1 A1:A0,A3:A2,A5:A4 ; p=0
+0x18 0x03 0x08 0x02
+# CHECK: ADDDP.L2X B1:B0,A3:A2,B5:B4 ; p=0
+0x1a 0x13 0x08 0x02
+# CHECK: SUBDP.L1 A1:A0,A3:A2,A5:A4 ; p=0
+0x38 0x03 0x08 0x02
+# CHECK: SUBDP.L1X B1:B0,A3:A2,A5:A4 ; p=0
+0xb8 0x13 0x08 0x02
+# CHECK: [B0] ADDDP.L1 A1:A0,A3:A2,A5:A4 ; p=0
+0x18 0x03 0x08 0x22

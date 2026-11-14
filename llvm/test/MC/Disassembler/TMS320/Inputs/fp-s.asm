@@ -1,0 +1,6 @@
+    .text
+    ABSSP .S1 A1,A2
+    ABSSP .S2X A1,B2
+    RCPSP .S1 A1,A2
+    RSQRSP .S2X A1,B2
+    [!A1] ABSSP .S2 B1,B2
