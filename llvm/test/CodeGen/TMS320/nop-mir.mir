@@ -1,4 +1,4 @@
-# RUN: llc -mtriple=c6000-unknown-elf -run-pass=none -disable-verify %s \
+# RUN: llc -mtriple=c6000-unknown-elf -run-pass=none -verify-machineinstrs %s \
 # RUN:   -o - | FileCheck %s
 
 --- |
@@ -20,8 +20,6 @@ body:             |
     $a3 = MV_L1 $a1, 0
     $a3 = ADD_L1_PRED $b0, 0, $a1, $a2, 0
     $a4 = MVK_S1_PRED $a2, 0, 4660, 0
-    B_S2X $a3, 0, 5
-    B_S2_PRED $b0, 1, $b3, 0, 5
     $a1 = LDW_D1 $a4, 3, 0
     $b2 = LDW_D2_PRED $a1, 1, $b6, 7, 0
     STW_D1 $a2, $a3, 5, 0
@@ -37,8 +35,6 @@ body:             |
     $a1, $a4 = LDW_PREDEC_D1 $a4, 1, 0
     $a1, $a4 = LDW_POSTINC_REG_D1_PRED $b0, 0, $a4, $a1, 0
     $a3 = STW_POSTDEC_D1 $a2, $a3, 3, 0
-    B_IRP 0, 5
-    B_NRP_PRED $b0, 1, 0, 5
     $a5_a4 = ADDU_L1 $a1, $a2, 0
     $a5_a4 = SUBU_L1X_SRC1 $b1, $a2, 0
     $a1 = SAT_L1 $a5_a4, 0
@@ -109,8 +105,6 @@ body:             |
 # CHECK: $a3 = MV_L1 $a1, 0
 # CHECK: $a3 = ADD_L1_PRED $b0, 0, $a1, $a2, 0
 # CHECK: $a4 = MVK_S1_PRED $a2, 0, 4660, 0
-# CHECK: B_S2X $a3, 0, 5
-# CHECK: B_S2_PRED $b0, 1, $b3, 0, 5
 # CHECK: $a1 = LDW_D1 $a4, 3, 0
 # CHECK: $b2 = LDW_D2_PRED $a1, 1, $b6, 7, 0
 # CHECK: STW_D1 $a2, $a3, 5, 0
@@ -126,8 +120,6 @@ body:             |
 # CHECK: $a1, $a4 = LDW_PREDEC_D1 $a4, 1, 0
 # CHECK: $a1, $a4 = LDW_POSTINC_REG_D1_PRED $b0, 0, $a4, $a1, 0
 # CHECK: $a3 = STW_POSTDEC_D1 $a2, $a3, 3, 0
-# CHECK: B_IRP 0, 5
-# CHECK: B_NRP_PRED $b0, 1, 0, 5
 # CHECK: $a5_a4 = ADDU_L1 $a1, $a2, 0
 # CHECK: $a5_a4 = SUBU_L1X_SRC1 $b1, $a2, 0
 # CHECK: $a1 = SAT_L1 $a5_a4, 0

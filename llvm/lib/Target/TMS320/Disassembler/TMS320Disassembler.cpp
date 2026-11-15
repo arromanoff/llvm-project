@@ -18,25 +18,37 @@ static const unsigned ARegisterTable[] = {
     TMS320::A0,  TMS320::A1,  TMS320::A2,  TMS320::A3,
     TMS320::A4,  TMS320::A5,  TMS320::A6,  TMS320::A7,
     TMS320::A8,  TMS320::A9,  TMS320::A10, TMS320::A11,
-    TMS320::A12, TMS320::A13, TMS320::A14, TMS320::A15};
+    TMS320::A12, TMS320::A13, TMS320::A14, TMS320::A15,
+    TMS320::A16, TMS320::A17, TMS320::A18, TMS320::A19,
+    TMS320::A20, TMS320::A21, TMS320::A22, TMS320::A23,
+    TMS320::A24, TMS320::A25, TMS320::A26, TMS320::A27,
+    TMS320::A28, TMS320::A29, TMS320::A30, TMS320::A31};
 static const unsigned BRegisterTable[] = {
     TMS320::B0,  TMS320::B1,  TMS320::B2,  TMS320::B3,
     TMS320::B4,  TMS320::B5,  TMS320::B6,  TMS320::B7,
     TMS320::B8,  TMS320::B9,  TMS320::B10, TMS320::B11,
-    TMS320::B12, TMS320::B13, TMS320::B14, TMS320::B15};
+    TMS320::B12, TMS320::B13, TMS320::B14, TMS320::B15,
+    TMS320::B16, TMS320::B17, TMS320::B18, TMS320::B19,
+    TMS320::B20, TMS320::B21, TMS320::B22, TMS320::B23,
+    TMS320::B24, TMS320::B25, TMS320::B26, TMS320::B27,
+    TMS320::B28, TMS320::B29, TMS320::B30, TMS320::B31};
 static const unsigned ARegisterPairTable[] = {
     TMS320::A1_A0, TMS320::A3_A2, TMS320::A5_A4, TMS320::A7_A6,
-    TMS320::A9_A8, TMS320::A11_A10, TMS320::A13_A12, TMS320::A15_A14};
+    TMS320::A9_A8, TMS320::A11_A10, TMS320::A13_A12, TMS320::A15_A14,
+    TMS320::A17_A16, TMS320::A19_A18, TMS320::A21_A20, TMS320::A23_A22,
+    TMS320::A25_A24, TMS320::A27_A26, TMS320::A29_A28, TMS320::A31_A30};
 static const unsigned BRegisterPairTable[] = {
     TMS320::B1_B0, TMS320::B3_B2, TMS320::B5_B4, TMS320::B7_B6,
-    TMS320::B9_B8, TMS320::B11_B10, TMS320::B13_B12, TMS320::B15_B14};
+    TMS320::B9_B8, TMS320::B11_B10, TMS320::B13_B12, TMS320::B15_B14,
+    TMS320::B17_B16, TMS320::B19_B18, TMS320::B21_B20, TMS320::B23_B22,
+    TMS320::B25_B24, TMS320::B27_B26, TMS320::B29_B28, TMS320::B31_B30};
 
 static unsigned decodeRegister(bool SideB, unsigned Number) {
   return SideB ? BRegisterTable[Number] : ARegisterTable[Number];
 }
 
 static unsigned decodeRegisterPair(bool SideB, unsigned Number) {
-  if ((Number & 1) || Number >= 16)
+  if ((Number & 1) || Number >= 32)
     return 0;
   return SideB ? BRegisterPairTable[Number >> 1]
                : ARegisterPairTable[Number >> 1];
@@ -552,7 +564,7 @@ public:
     }
 
     // MVK .S1/.S2, signed 16-bit immediate.
-    if ((Word & 0x7C) == 0x28 && ((Word >> 23) & 0x1F) < 16) {
+    if ((Word & 0x7C) == 0x28) {
       Predicate Pred;
       if (!decodePredicate(Word, Pred))
         return Fail;
@@ -575,7 +587,7 @@ public:
 
     // ADDK is an in-place signed 16-bit add. Keep both the destination def and
     // tied input operand in MCInst/MIR.
-    if ((Word & 0x7C) == 0x50 && ((Word >> 23) & 0x1F) < 16) {
+    if ((Word & 0x7C) == 0x50) {
       Predicate Pred;
       if (!decodePredicate(Word, Pred))
         return Fail;
@@ -599,7 +611,7 @@ public:
 
     // MVKH and MVKLH share one encoding; decode their canonical machine
     // instruction as MVKH, retaining the destination's tied input.
-    if ((Word & 0x7C) == 0x68 && ((Word >> 23) & 0x1F) < 16) {
+    if ((Word & 0x7C) == 0x68) {
       Predicate Pred;
       if (!decodePredicate(Word, Pred))
         return Fail;
@@ -630,8 +642,6 @@ public:
       const unsigned Src1 = (Word >> 18) & 0x1F;
       const unsigned Src2 = (Word >> 13) & 0x1F;
       const unsigned Opfield = (Word >> 7) & 0x3F;
-      if (Dst >= 16 || Src2 >= 16 || Src1 >= 16)
-        return Fail;
       unsigned Opcode;
       switch (Opfield) {
       case 0b010000:
@@ -698,9 +708,9 @@ public:
         const unsigned Dst = (Word >> 23) & 0x1F;
         const unsigned Src2 = (Word >> 18) & 0x1F;
         const unsigned Src1 = (Word >> 13) & 0x1F;
-        if (Dst >= 16 || (Dst & 1) || Src1 >= 16 || Src2 >= 16 || Cross)
-          return Fail;
         const bool Source2IsPair = MOpcode == 0b10110;
+        if ((Dst & 1) || (Source2IsPair && (Src2 & 1)) || Cross)
+          return Fail;
         unsigned Opcode;
         if (MOpcode == 0b10110)
           Opcode = SideB ? TMS320::MPYSPDP_M2 : TMS320::MPYSPDP_M1;
@@ -748,8 +758,7 @@ public:
         const unsigned Src1 = (Word >> 13) & 0x1F;
         const bool LongResult = MOpcode == 0b01000;
         const bool DoubleOperands = MOpcode == 0b01110;
-        if (Dst >= 16 || ((LongResult || DoubleOperands) && (Dst & 1)) ||
-            Src1 >= 16 || Src2 >= 16 ||
+        if (((LongResult || DoubleOperands) && (Dst & 1)) ||
             (DoubleOperands && ((Src1 & 1) || (Src2 & 1))))
           return Fail;
         unsigned Opcode;
@@ -867,10 +876,8 @@ public:
                               SShiftOpcode == 0b101110;
       const bool SBitfieldReg = SShiftOpcode == 0b111111 ||
                                 SShiftOpcode == 0b111011;
-      if (SUnaryPair && (Cross || Src1 != 0 || (Dst & 1) || (Src2 & 1)))
-        return Fail;
-      if (Dst >= 16 || Src2 >= 16 ||
-          (!ImmediateShift && !SBinaryImm && Src1 >= 16))
+      // These unary DP instructions encode the high (odd) source register.
+      if (SUnaryPair && (Cross || Src1 != 0 || (Dst & 1) || !(Src2 & 1)))
         return Fail;
       unsigned Opcode;
       switch (SShiftOpcode) {
@@ -1001,10 +1008,10 @@ public:
         Inst.addOperand(MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
       } else if (SBinaryImm) {
         Inst.addOperand(MCOperand::createImm(
-            SShiftOpcode == 0b011010 ? Src1 : SignExtend64<5>(Src1)));
+            SignExtend64<5>(Src1)));
         Inst.addOperand(MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
       } else if (SUnaryPair) {
-        Inst.addOperand(MCOperand::createReg(decodeRegisterPair(SideB, Src2)));
+        Inst.addOperand(MCOperand::createReg(decodeRegisterPair(SideB, Src2 - 1)));
       } else if (SUnary) {
         Inst.addOperand(MCOperand::createReg(decodeRegister(SideB ^ Cross, Src2)));
       } else if (SBitfieldReg) {
@@ -1030,8 +1037,6 @@ public:
       const bool SideB = (Word >> 1) & 1;
       const unsigned Dst = (Word >> 23) & 0x1F;
       const unsigned Src = (Word >> 18) & 0x1F;
-      if (Dst >= 16 || Src >= 16)
-        return Fail;
       unsigned Opcode;
       if (IsSet)
         Opcode = SideB ? TMS320::SET_S2 : TMS320::SET_S1;
@@ -1070,16 +1075,12 @@ public:
                                   Opfield == 0b0011001 ||
                                   Opfield == 0b0011101;
       const bool LongInput = Opfield == 0b1000000;
-      const bool IsUnary = Opfield == 0b0000110 || Opfield == 0b1101110 ||
-                           Opfield == 0b0011010 || Opfield == 0b1100011 ||
-                           Opfield == 0b1001010 || Opfield == 0b0001010;
       const bool SideB = (Word >> 1) & 1;
       const bool Cross = (Word >> 12) & 1;
       const bool Parallel = Word & 1;
-      if (Dst >= 16 || ((LongResult || LongPairResult) && (Dst & 1)) ||
-          (LongPairResult && ((Src1 & 1) || (Src2 & 1))) || Src2 >= 16 ||
+      if (((LongResult || LongPairResult) && (Dst & 1)) ||
+          (LongPairResult && ((Src1 & 1) || (Src2 & 1))) ||
           (LongInput && (Src2 & 1)) ||
-          (!IsUnary && Src1 >= 16) ||
           (Opfield == 0b0000110 && Src1 != 0) ||
           (Opfield == 0b0011010 && Src1 != 0) ||
           (Opfield == 0b1100011 && Src1 != 0) ||
@@ -1325,8 +1326,6 @@ public:
       const bool DataSideB = (Word >> 1) & 1;
       const bool Base15 = (Word >> 7) & 1;
       const unsigned DataReg = (Word >> 23) & 0x1F;
-      if (DataReg >= 16)
-        return Fail;
       static const unsigned LoadOpcodes[5][2][2] = {
           {{TMS320::LDW_LONG_B14_T1, TMS320::LDW_LONG_B14_T2},
            {TMS320::LDW_LONG_B15_T1, TMS320::LDW_LONG_B15_T2}},
@@ -1436,8 +1435,7 @@ public:
       const unsigned BaseReg = (Word >> 18) & 0x1F;
       const unsigned Offset = (Word >> 13) & 0x1F;
       const bool RegisterOffset = Mode == 5 || Mode >= 12;
-      if (DataSideB != SideB || DataReg >= 16 || BaseReg >= 16 ||
-          (RegisterOffset && Offset >= 16))
+      if (DataSideB != SideB)
         return Fail;
 
       static const unsigned LoadOpcodes[5][2][2] = {
@@ -1541,8 +1539,6 @@ public:
       if (!decodePredicate(Word, Pred))
         return Fail;
       const unsigned Src = (Word >> 18) & 0x1F;
-      if (Src >= 16)
-        return Fail;
       const bool Cross = (Word >> 12) & 1;
       unsigned Opcode = Cross ? TMS320::B_S2X : TMS320::B_S2;
       if (Pred.Enabled)

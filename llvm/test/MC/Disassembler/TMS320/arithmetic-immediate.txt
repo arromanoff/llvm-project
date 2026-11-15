@@ -2,6 +2,12 @@
 # and checked with TI CGT 8.3.15 for silicon version 6727.
 # RUN: llvm-mc --disassemble -triple=c6000 < %s | FileCheck %s
 
+# Signed OR immediate boundaries, validated with TI CGT 8.3.15 asm6x/dis6x.
+# CHECK: OR.S1 -1,A1,A2 ; p=0
+0xa0 0xe6 0x07 0x01
+# CHECK: OR.S2 -16,B1,B2 ; p=0
+0xa2 0x06 0x06 0x01
+
 # CHECK: ADD.L1 A1,A2,A3 ; p=0
 0x78 0x20 0x88 0x01
 

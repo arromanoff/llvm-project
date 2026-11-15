@@ -9,7 +9,8 @@ immediate `MVK.S1/.S2`; `B.S2/.S2X`, `B IRP/NRP`, and direct displacement branch
 `B.S1/.S2`; partial long-result `ADDU.L`/`SUBU.L`; basic register `ADD`, `SUB`,
 and `MV` on `.D1/.D2`; and register
 `ADDAB/ADDAD/ADDAH/ADDAW` and `SUBAB/SUBAH/SUBAW` address arithmetic. The A/B
-register files, selected cross-path variants, and register-count `.S`
+register files (A0–A31 and B0–B31, including aligned pairs), selected
+cross-path variants, and register-count `.S`
 `SHL`/`SHR`/`SHRU` forms and signed immediate `ADDK` are modeled. The p-bit is
 retained (as `NOP_P` for NOP, and an explicit operand for the other decoded
 forms). Packed-halfword `ADD2`/`SUB2` register forms are also supported.
@@ -44,19 +45,26 @@ doubleword operations, and cross-file T paths are not yet decoded. The D2-only
 15-bit-offset forms using B14/B15 bases are also decoded for all eight load/
 store widths; the base is an implicit MIR use selected by the opcode.
 
-The encoding was checked with TI CGT 8.3.15 `asm6x --silicon_version=6727`
-and `dis6x`; source-level `NOP 5` emits `00 80 00 00`, matching the documented
+Common C67x encodings were checked with TI CGT 8.3.15 `asm6x` and `dis6x`;
+source-level `NOP 5` emits `00 80 00 00`, matching the documented
 count-minus-one field. The reproducible source is
 `llvm/test/MC/Disassembler/TMS320/Inputs/nop.asm`; assemble it inside the
 Ubuntu distrobox with:
 
 ```sh
-cd /home/alexander/projects/llvm-project-vcsir/llvm/test/MC/Disassembler/TMS320/Inputs
+cd llvm/test/MC/Disassembler/TMS320/Inputs
 /home/alexander/projects/tms320/ti-cgt-c6000_8.3.15/bin/asm6x \
-  --silicon_version=6727 nop.asm -o nop.obj
+  --silicon_version=6700 nop.asm -o nop.obj
 /home/alexander/projects/tms320/ti-cgt-c6000_8.3.15/bin/dis6x \
   --all --hex nop.obj
 ```
+
+CGT 8.3.15's compiler driver rejects the C67x+ (`67p`) variant and requests
+CGT 7.4.x or earlier. Directly passing `--silicon_version=6727` to `asm6x`
+behaves as C6700, not C67x+: it rejects upper scalar registers and mixed-precision
+multiply instructions. It is not a C67x+ validation configuration. The upper
+register vectors are derived from SPRU733A section 2.2 and its instruction maps;
+they still need validation with a C67x+-capable TI toolchain.
 
 The ADD/MVK, register-branch, conditional, and memory vectors in the disassembler
 tests use their corresponding sources under `Inputs/`, validated with the same

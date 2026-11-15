@@ -1201,12 +1201,14 @@ defm RCPSP : C6SUnaryForms<"RCPSP", 0b111101>;
 defm RSQRSP : C6SUnaryForms<"RSQRSP", 0b111110>;
 
 class C6SUnaryPair<bit Side, bits<6> Opcode,
-                   string Mnemonic> : C6Inst<Mnemonic> {
+                    string Mnemonic> : C6Inst<Mnemonic> {
   bits<5> dst; bits<5> src; bits<1> p;
   let OutOperandList = (outs GPRPair:$dst);
   let InOperandList = (ins GPRPair:$src, uimm1:$p);
   let Inst{31-28} = 0; let Inst{27-23} = dst;
-  let Inst{22-18} = src; let Inst{17-13} = 0;
+  // The source field names the high half of the pair.
+  let Inst{22-19} = src{4-1}; let Inst{18} = 1;
+  let Inst{17-13} = 0;
   let Inst{12} = 0; let Inst{11-6} = Opcode;
   let Inst{5-2} = 0b1000; let Inst{1} = Side; let Inst{0} = p;
 }
@@ -1218,7 +1220,8 @@ class C6PredSUnaryPair<bit Side, bits<6> Opcode,
   let InOperandList = (ins condReg:$cond, condZero:$z, GPRPair:$src,
                            uimm1:$p);
   let Inst{31-29} = creg; let Inst{28} = z;
-  let Inst{27-23} = dst; let Inst{22-18} = src;
+  let Inst{27-23} = dst;
+  let Inst{22-19} = src{4-1}; let Inst{18} = 1;
   let Inst{17-13} = 0; let Inst{12} = 0;
   let Inst{11-6} = Opcode; let Inst{5-2} = 0b1000;
   let Inst{1} = Side; let Inst{0} = p;
@@ -1290,7 +1293,7 @@ multiclass C6SBinaryImmForms<string Mnemonic, bit Signed,
 defm ADD_IMM : C6SBinaryImmForms<"ADD", 1, 0b000110>;
 defm SUB_IMM : C6SBinaryImmForms<"SUB", 1, 0b010110>;
 defm AND_IMM : C6SBinaryImmForms<"AND", 1, 0b011110>;
-defm OR_IMM : C6SBinaryImmForms<"OR", 0, 0b011010>;
+defm OR_IMM : C6SBinaryImmForms<"OR", 1, 0b011010>;
 defm XOR_IMM : C6SBinaryImmForms<"XOR", 1, 0b001010>;
 
 class C6PredMBinary<bit Side, bit Cross, bits<5> Opcode,

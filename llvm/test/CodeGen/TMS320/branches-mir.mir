@@ -1,0 +1,53 @@
+# RUN: llc -mtriple=c6000-unknown-elf -run-pass=none -verify-machineinstrs %s -o - | FileCheck %s
+
+# These are serialization tests, not a model of delay-slot execution.
+--- |
+  define void @reg_branch() { ret void }
+  define void @pred_branch() { ret void }
+  define void @irp_branch() { ret void }
+  define void @nrp_branch() { ret void }
+  define void @direct_branch() { ret void }
+...
+---
+name: reg_branch
+tracksRegLiveness: false
+body: |
+  bb.0:
+    B_S2X $a31, 0, 5
+...
+---
+name: pred_branch
+tracksRegLiveness: false
+body: |
+  bb.0:
+    B_S2_PRED $b0, 1, $b31, 0, 5
+...
+---
+name: irp_branch
+tracksRegLiveness: false
+body: |
+  bb.0:
+    B_IRP 0, 5
+...
+---
+name: nrp_branch
+tracksRegLiveness: false
+body: |
+  bb.0:
+    B_NRP_PRED $b0, 1, 0, 5
+...
+---
+name: direct_branch
+tracksRegLiveness: false
+body: |
+  bb.0:
+    successors: %bb.1
+    B_S1_DISP 0, 5, %bb.1
+  bb.1:
+    NOP 1
+...
+# CHECK: B_S2X $a31, 0, 5
+# CHECK: B_S2_PRED $b0, 1, $b31, 0, 5
+# CHECK: B_IRP 0, 5
+# CHECK: B_NRP_PRED $b0, 1, 0, 5
+# CHECK: B_S1_DISP 0, 5, %bb.1

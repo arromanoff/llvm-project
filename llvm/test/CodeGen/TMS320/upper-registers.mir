@@ -1,0 +1,38 @@
+# RUN: llc -mtriple=c6000-unknown-elf -run-pass=none -verify-machineinstrs %s -o - | FileCheck %s
+# RUN: llc -mtriple=c6000-unknown-elf -run-pass=none -verify-machineinstrs %s -o %t
+# RUN: llc -x=mir -run-pass=none -verify-machineinstrs %t -o - | FileCheck %s
+--- |
+  define void @upper_registers() { ret void }
+...
+---
+name: upper_registers
+tracksRegLiveness: false
+body: |
+  bb.0:
+    $a16 = MVK_S1 -1, 0
+    $b31 = MVK_S2 1, 0
+    $a30 = ADD_L1X $a16, $b31, 0
+    $b30 = ADD_L2X_PRED $b0, 0, $b31, $a16, 0
+    $a31 = ADDK_S1 $a31, 1, 0
+    $b16 = MVKH_S2 $b16, 4660, 0
+    $a31_a30 = ADDU_L1 $a16, $a31, 0
+    $b29_b28 = ADDDP_L2 $b17_b16, $b31_b30, 0
+    $a17_a16 = ABSDP_S1 $a31_a30, 0
+    $b31_b30 = RCPDP_S2 $b17_b16, 0
+    $a30 = LDW_D1_REG $a31, $a16, 0
+    $b16 = STW_POSTINC_D2 $b31, $b16, 1, 0
+    $a31 = LDW_LONG_B14_T1 100, 0, implicit $b14
+...
+# CHECK: $a16 = MVK_S1 -1, 0
+# CHECK: $b31 = MVK_S2 1, 0
+# CHECK: $a30 = ADD_L1X $a16, $b31, 0
+# CHECK: $b30 = ADD_L2X_PRED $b0, 0, $b31, $a16, 0
+# CHECK: $a31 = ADDK_S1 $a31, 1, 0
+# CHECK: $b16 = MVKH_S2 $b16, 4660, 0
+# CHECK: $a31_a30 = ADDU_L1 $a16, $a31, 0
+# CHECK: $b29_b28 = ADDDP_L2 $b17_b16, $b31_b30, 0
+# CHECK: $a17_a16 = ABSDP_S1 $a31_a30, 0
+# CHECK: $b31_b30 = RCPDP_S2 $b17_b16, 0
+# CHECK: $a30 = LDW_D1_REG $a31, $a16, 0
+# CHECK: $b16 = STW_POSTINC_D2 $b31, $b16, 1, 0
+# CHECK: $a31 = LDW_LONG_B14_T1 100, 0, implicit $b14

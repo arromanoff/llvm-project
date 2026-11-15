@@ -8,9 +8,9 @@ class TMS320Reg<string Name, bits<16> Encoding> : Register<Name> {
   let HWEncoding = Encoding;
 }
 
-foreach I = 0-15 in {
+foreach I = 0-31 in {
   def A#I : TMS320Reg<"A"#I, I>;
-  def B#I : TMS320Reg<"B"#I, !add(I, 16)>;
+  def B#I : TMS320Reg<"B"#I, !add(I, 32)>;
 }
 
 let Namespace = "TMS320" in {
@@ -43,9 +43,25 @@ def B11_B10 : TMS320PairReg<10, "B11:B10", B10, B11>;
 def B13_B12 : TMS320PairReg<12, "B13:B12", B12, B13>;
 def B15_B14 : TMS320PairReg<14, "B15:B14", B14, B15>;
 
+foreach I = 8-15 in {
+  def A#!add(!mul(I, 2), 1)#_A#!mul(I, 2) :
+      TMS320PairReg<!mul(I, 2),
+          "A"#!add(!mul(I, 2), 1)#":A"#!mul(I, 2),
+          !cast<Register>("A"#!mul(I, 2)),
+          !cast<Register>("A"#!add(!mul(I, 2), 1))>;
+  def B#!add(!mul(I, 2), 1)#_B#!mul(I, 2) :
+      TMS320PairReg<!mul(I, 2),
+          "B"#!add(!mul(I, 2), 1)#":B"#!mul(I, 2),
+          !cast<Register>("B"#!mul(I, 2)),
+          !cast<Register>("B"#!add(!mul(I, 2), 1))>;
+}
+
 def GPR : RegisterClass<"TMS320", [i32], 32,
-  (add (sequence "A%u", 0, 15), (sequence "B%u", 0, 15))>;
+  (add (sequence "A%u", 0, 31), (sequence "B%u", 0, 31))>;
 
 def GPRPair : RegisterClass<"TMS320", [i64], 64,
   (add A1_A0, A3_A2, A5_A4, A7_A6, A9_A8, A11_A10, A13_A12, A15_A14,
-       B1_B0, B3_B2, B5_B4, B7_B6, B9_B8, B11_B10, B13_B12, B15_B14)>;
+       B1_B0, B3_B2, B5_B4, B7_B6, B9_B8, B11_B10, B13_B12, B15_B14,
+       A17_A16, A19_A18, A21_A20, A23_A22, A25_A24, A27_A26, A29_A28,
+       A31_A30, B17_B16, B19_B18, B21_B20, B23_B22, B25_B24, B27_B26,
+       B29_B28, B31_B30)>;

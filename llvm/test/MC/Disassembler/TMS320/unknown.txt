@@ -1,5 +1,17 @@
 # RUN: llvm-mc --disassemble -triple=c6000 < %s 2>&1 | FileCheck %s
 
+# MPYSPDP with odd pair source: must fail rather than emit register zero.
+# CHECK: invalid instruction encoding
+0xb0 0x25 0x0c 0x02
+# Odd destination pair, including at the upper register-file boundary.
+# CHECK: invalid instruction encoding
+0xb0 0x25 0x88 0x0f
+# DP unary sources encode the odd/high half, destinations the even/low half.
+# CHECK: invalid instruction encoding
+0x20 0x0b 0x00 0x01
+# CHECK: invalid instruction encoding
+0x20 0x0b 0x84 0x01
+
 # CHECK: invalid instruction encoding
 0x02 0x00 0x00 0x00
 

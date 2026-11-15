@@ -13,7 +13,8 @@ TMS320TargetMachine::TMS320TargetMachine(
     const TargetOptions &Options, std::optional<Reloc::Model> RM,
     std::optional<CodeModel::Model> CM, CodeGenOptLevel OL, bool)
     : TargetMachine(T, TT.computeDataLayout(), TT, CPU, FS, Options),
-      Subtarget(TT, CPU, FS, *this) {
+      Subtarget(TT, CPU, FS, *this),
+      ObjectFileLowering(std::make_unique<TargetLoweringObjectFileELF>()) {
   this->RM = RM.value_or(Reloc::Static);
   CMModel = CM.value_or(CodeModel::Small);
   OptLevel = OL;

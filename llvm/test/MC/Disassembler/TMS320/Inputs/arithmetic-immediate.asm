@@ -1,5 +1,7 @@
     .global _start
     .text
+    OR .S1 -1,A1,A2
+    OR .S2 -16,B1,B2
 _start:
     MVK .S1 0x1234,A4
     MVK .S2 0x1234,B4

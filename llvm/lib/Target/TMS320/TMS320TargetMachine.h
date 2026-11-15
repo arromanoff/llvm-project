@@ -6,11 +6,13 @@
 
 #include "TMS320Subtarget.h"
 #include "llvm/CodeGen/TargetPassConfig.h"
+#include "llvm/CodeGen/TargetLoweringObjectFileImpl.h"
 #include "llvm/Target/TargetMachine.h"
 
 namespace llvm {
 class TMS320TargetMachine final : public TargetMachine {
   TMS320Subtarget Subtarget;
+  std::unique_ptr<TargetLoweringObjectFileELF> ObjectFileLowering;
 
 public:
   TMS320TargetMachine(const Target &T, const Triple &TT, StringRef CPU,
@@ -22,6 +24,9 @@ public:
     return &Subtarget;
   }
   TargetPassConfig *createPassConfig(PassManagerBase &PM) override;
+  TargetLoweringObjectFile *getObjFileLowering() const override {
+    return ObjectFileLowering.get();
+  }
 };
 } // namespace llvm
 
