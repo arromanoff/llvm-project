@@ -10,12 +10,46 @@ class C6Inst<string Mnemonic> : Instruction {
   let OutOperandList = (outs);
   let InOperandList = (ins);
   let AsmString = Mnemonic;
+  // Functional-unit reservation in an execute packet (SPRU733A §3.7.1).
+  // All canonical unit spellings include the unit side, even for cross paths.
+  let TSFlags{3-0} = !cond(!ne(!find(Mnemonic, ".L1"), -1): 1,
+                           !ne(!find(Mnemonic, ".L2"), -1): 2,
+                           !ne(!find(Mnemonic, ".S1"), -1): 3,
+                           !ne(!find(Mnemonic, ".S2"), -1): 4,
+                           !ne(!find(Mnemonic, ".M1"), -1): 5,
+                           !ne(!find(Mnemonic, ".M2"), -1): 6,
+                           !ne(!find(Mnemonic, ".D1"), -1): 7,
+                           !ne(!find(Mnemonic, ".D2"), -1): 8,
+                           true: 0);
   let hasSideEffects = 0;
   let mayLoad = 0;
   let mayStore = 0;
 }
 
 def uimm4 : Operand<i32>;
+def brtarget : Operand<OtherVT> {
+  let OperandType = "OPERAND_PCREL";
+}
+// Structural lifter events, never assembled or selected. ISSUE carries the
+// encoded branch word and its sampled MC operands. Commits refer to its PC.
+let isPseudo = 1, hasSideEffects = 1, Size = 0 in {
+  def C6_PACKET : C6Inst<""> {
+    let InOperandList = (ins i32imm:$section, i32imm:$addr, i32imm:$words, i32imm:$cycles);
+  }
+  def C6_ISSUE : C6Inst<""> {
+    let InOperandList = (ins i32imm:$word, variable_ops);
+  }
+  let isTerminator = 1, isBranch = 1 in {
+    let InOperandList = (ins i32imm:$issue, brtarget:$target) in {
+      let isBarrier = 1 in def C6_COMMIT : C6Inst<"">;
+      def C6_COMMIT_COND : C6Inst<"">;
+    }
+    let isIndirectBranch = 1, InOperandList = (ins i32imm:$issue) in {
+      let isBarrier = 1 in def C6_EXIT : C6Inst<"">;
+      def C6_EXIT_COND : C6Inst<"">;
+    }
+  }
+}
 def uimm1 : Operand<i32>;
 def uimm3 : Operand<i32>;
 def uimm5 : Operand<i32>;
@@ -26,9 +60,6 @@ def uimm16hi : Operand<i32> {
   let PrintMethod = "printMoveHighOperand";
 }
 def simm16 : Operand<i32>;
-def brtarget : Operand<OtherVT> {
-  let OperandType = "OPERAND_PCREL";
-}
 def condReg : Operand<i32> {
   let PrintMethod = "printConditionOperand";
   let MIOperandInfo = (ops GPR);
@@ -1551,8 +1582,10 @@ class C6Branch<bit Cross, string Mnemonic> : C6Inst<Mnemonic> {
 
 // Register branches have five delay-slot cycles on C67x+. hasDelaySlot records
 // branch status in the descriptor; the printer also calls out the full count.
+let isBarrier = 1 in {
 def B_S2 : C6Branch<0, "B.S2 $src ; p=$p, delay-slots=$delay">;
 def B_S2X : C6Branch<1, "B.S2X $src ; p=$p, delay-slots=$delay">;
+}
 
 class C6BranchDisp<string Mnemonic> : C6Inst<Mnemonic> {
   bits<21> target;
@@ -1600,12 +1633,13 @@ def B_S2_DISP_PRED : C6PredBranchDisp<
   let Inst{1} = 1;
 }
 
-class C6SystemBranch<bit NRP, string Mnemonic> : C6Inst<Mnemonic> {
+class C6SystemBranch<bit IsNRP, string Mnemonic> : C6Inst<Mnemonic> {
+  let Uses = !if(IsNRP, [NRP], [IRP]);
   bits<1> p;
   bits<3> delay = 5;
   let InOperandList = (ins uimm1:$p, uimm3:$delay);
   let Inst{31-28} = 0;
-  let Inst{27-13} = !if(NRP, 0b000000011100000, 0b000000011000000);
+  let Inst{27-13} = !if(IsNRP, 0b000000011100000, 0b000000011000000);
   let Inst{12-2} = 0b00000111000;
   let Inst{1} = 1;
   let Inst{0} = p;
@@ -1616,7 +1650,8 @@ class C6SystemBranch<bit NRP, string Mnemonic> : C6Inst<Mnemonic> {
   let hasDelaySlot = 1;
 }
 
-class C6PredSystemBranch<bit NRP, string Mnemonic> : C6Inst<Mnemonic> {
+class C6PredSystemBranch<bit IsNRP, string Mnemonic> : C6Inst<Mnemonic> {
+  let Uses = !if(IsNRP, [NRP], [IRP]);
   bits<3> creg;
   bits<1> z;
   bits<1> p;
@@ -1625,7 +1660,7 @@ class C6PredSystemBranch<bit NRP, string Mnemonic> : C6Inst<Mnemonic> {
                            uimm3:$delay);
   let Inst{31-29} = creg;
   let Inst{28} = z;
-  let Inst{27-13} = !if(NRP, 0b000000011100000, 0b000000011000000);
+  let Inst{27-13} = !if(IsNRP, 0b000000011100000, 0b000000011000000);
   let Inst{12-2} = 0b00000111000;
   let Inst{1} = 1;
   let Inst{0} = p;

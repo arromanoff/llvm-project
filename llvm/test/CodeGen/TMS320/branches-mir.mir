@@ -27,14 +27,14 @@ name: irp_branch
 tracksRegLiveness: false
 body: |
   bb.0:
-    B_IRP 0, 5
+    B_IRP 0, 5, implicit $irp
 ...
 ---
 name: nrp_branch
 tracksRegLiveness: false
 body: |
   bb.0:
-    B_NRP_PRED $b0, 1, 0, 5
+    B_NRP_PRED $b0, 1, 0, 5, implicit $nrp
 ...
 ---
 name: direct_branch
