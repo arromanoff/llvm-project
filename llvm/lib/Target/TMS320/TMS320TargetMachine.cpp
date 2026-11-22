@@ -23,7 +23,7 @@ TMS320TargetMachine::TMS320TargetMachine(
   MII.reset(T.createMCInstrInfo());
   STI.reset(T.createMCSubtargetInfo(TT, CPU, FS));
   if (MRI)
-    AsmInfo.reset(T.createMCAsmInfo(*MRI, TT, Options.MCOptions));
+    AsmInfo.reset(T.createMCAsmInfo(*MRI, TT, this->Options.MCOptions));
 }
 
 TargetPassConfig *
