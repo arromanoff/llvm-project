@@ -1,0 +1,33 @@
+# RUN: llc -mtriple=c6000 -run-pass=none -verify-machineinstrs %s -o %t
+# RUN: llc -x=mir -run-pass=none -verify-machineinstrs %t -o - | FileCheck %s
+--- |
+  define void @extended() { ret void }
+...
+---
+name: extended
+tracksRegLiveness: false
+body: |
+  bb.0:
+    $a4 = ADD_IMM_L1 -3, $a2, 0
+    $b4 = CMPEQ_LONG_L2X_PRED $a1, 0, $a3, $b3_b2, 1
+    $a5_a4 = ADD_LONG_IMM_L1 -3, $a3_a2, 0
+    $a4 = DPINT_L1 $a3_a2, 0
+    $b5_b4 = INTDP_L2X $a2, 0
+    $a4 = EXT_S1 $a2, 3, 4, 0
+    $a5_a4 = SHR_LONG_S1 $a3_a2, $a1, 0
+    $b4 = MVC_READ_S2 $csr, 0
+    $csr = MVC_WRITE_S2 $b4, 0
+    $a5_a4, $b2 = LDDW_MODE15_D2T1 $b2, $b3, 0, implicit $amr
+    $a2 = STB_MODE11_D1T2 $b4, $a2, 3, 0, implicit $amr
+...
+# CHECK: $a4 = ADD_IMM_L1 -3, $a2, 0
+# CHECK: $b4 = CMPEQ_LONG_L2X_PRED $a1, 0, $a3, $b3_b2, 1
+# CHECK: $a5_a4 = ADD_LONG_IMM_L1 -3, $a3_a2, 0
+# CHECK: $a4 = DPINT_L1 $a3_a2, 0
+# CHECK: $b5_b4 = INTDP_L2X $a2, 0
+# CHECK: $a4 = EXT_S1 $a2, 3, 4, 0
+# CHECK: $a5_a4 = SHR_LONG_S1 $a3_a2, $a1, 0
+# CHECK: $b4 = MVC_READ_S2 $csr, 0
+# CHECK: $csr = MVC_WRITE_S2 $b4, 0
+# CHECK: $a5_a4, $b2 = LDDW_MODE15_D2T1 $b2, $b3, 0, implicit $amr
+# CHECK: $a2 = STB_MODE11_D1T2 $b4, $a2, 3, 0, implicit $amr

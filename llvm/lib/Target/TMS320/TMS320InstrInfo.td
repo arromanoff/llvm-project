@@ -2134,6 +2134,8 @@ def B_S2_PRED : C6PredBranch<0,
 def B_S2X_PRED : C6PredBranch<1,
     "$cond$z B.S2X $src ; p=$p, delay-slots=$delay">;
 
+include "TMS320InstrFormats.td"
+
 def TMS320InstrInfo : InstrInfo;
 def TMS320AsmWriter : AsmWriter {
   string AsmWriterClassName = "InstPrinter";

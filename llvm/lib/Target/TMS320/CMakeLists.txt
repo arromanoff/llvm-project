@@ -5,6 +5,7 @@ llvm_tablegen(TMS320GenAsmWriter.inc -gen-asm-writer)
 llvm_tablegen(TMS320GenInstrInfo.inc -gen-instr-info)
 llvm_tablegen(TMS320GenRegisterInfo.inc -gen-register-info)
 llvm_tablegen(TMS320GenSubtargetInfo.inc -gen-subtarget)
+llvm_tablegen(TMS320GenDecodeInfo.inc -gen-searchable-tables)
 add_public_tablegen_target(TMS320CommonTableGen)
 
 add_llvm_target(TMS320CodeGen

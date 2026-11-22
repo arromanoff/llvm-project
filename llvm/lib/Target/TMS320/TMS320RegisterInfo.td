@@ -65,3 +65,22 @@ def GPRPair : RegisterClass<"TMS320", [i64], 64,
        A17_A16, A19_A18, A21_A20, A23_A22, A25_A24, A27_A26, A29_A28,
        A31_A30, B17_B16, B19_B18, B21_B20, B23_B22, B25_B24, B27_B26,
        B29_B28, B31_B30)>;
+
+def AMR : TMS320Reg<"AMR", 0>;
+def CSR : TMS320Reg<"CSR", 1>;
+def IFR : TMS320Reg<"IFR", 2>;
+def ISR : TMS320Reg<"ISR", 2>;
+def ICR : TMS320Reg<"ICR", 3>;
+def IER : TMS320Reg<"IER", 4>;
+def ISTP : TMS320Reg<"ISTP", 5>;
+def IRP : TMS320Reg<"IRP", 6>;
+def NRP : TMS320Reg<"NRP", 7>;
+def PCE1 : TMS320Reg<"PCE1", 16>;
+def FADCR : TMS320Reg<"FADCR", 18>;
+def FAUCR : TMS320Reg<"FAUCR", 19>;
+def FMCR : TMS320Reg<"FMCR", 20>;
+def ControlRegs : RegisterClass<"TMS320", [i32], 32,
+    (add AMR, CSR, IFR, ISR, ICR, IER, ISTP, IRP, NRP, PCE1,
+         FADCR, FAUCR, FMCR)> {
+  let isAllocatable = 0;
+}

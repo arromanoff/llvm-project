@@ -534,6 +534,184 @@ static unsigned getPredicatedOpcode(unsigned Opcode) {
 #undef PREDICATED
 }
 
+struct ExtraDecodeEntry {
+  unsigned Opcode;
+  uint32_t Mask, Value;
+  bool Predicated, SideB;
+  uint8_t DstKind, Src1Kind, Src2Kind, Src1Shift, Src2Shift;
+  bool Src1Cross, Src2Cross;
+};
+
+#define GET_C6ExtraDecodeTable_IMPL
+struct MemoryDecodeEntry {
+  unsigned Opcode;
+  uint32_t Mask, Value;
+  bool Predicated, SideB, DataSideB, IsLoad, IsPair, UpdatesBase, RegisterOffset;
+};
+#define GET_C6MemoryDecodeTable_IMPL
+namespace {
+using namespace llvm::TMS320;
+#include "TMS320GenDecodeInfo.inc"
+}
+
+// Kinds are declared beside the instruction operands in TMS320InstrFormats.td.
+static bool addExtraOperand(MCInst &Inst, unsigned Kind, unsigned Field,
+                            bool SideB) {
+  switch (Kind) {
+  case 0:
+    return true;
+  case 1:
+    Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Field)));
+    return true;
+  case 2:
+  case 3: {
+    if ((Field & 1) != (Kind == 3))
+      return false;
+    unsigned Reg = decodeRegisterPair(SideB, Field & ~1U);
+    if (!Reg)
+      return false;
+    Inst.addOperand(MCOperand::createReg(Reg));
+    return true;
+  }
+  case 4:
+    Inst.addOperand(MCOperand::createImm(SignExtend64<5>(Field)));
+    return true;
+  case 6:
+    if (Field >= 16)
+      return false;
+    [[fallthrough]];
+  case 5:
+    Inst.addOperand(MCOperand::createImm(Field));
+    return true;
+  default:
+    llvm_unreachable("unknown C67x+ operand kind");
+  }
+}
+
+static bool decodeExtraInstruction(MCInst &Inst, uint32_t Word) {
+  Predicate Pred;
+  if (!decodePredicate(Word, Pred))
+    return false;
+
+  // Preserve the existing canonical MV/NEG/NOT opcodes for their aliases.
+  const unsigned LOp = (Word >> 5) & 0x7F;
+  const unsigned Src1 = (Word >> 13) & 31;
+  if ((Word & 0x1C) == 0x18 &&
+      ((LOp == 2 && Src1 == 0) || (LOp == 6 && Src1 == 0) ||
+       (LOp == 0x6E && Src1 == 31)))
+    return false;
+  if ((Word & 0x1FFC) == 0x940 && Src1 == 0)
+    return false;
+
+  for (const auto &Entry : C6ExtraDecodeTable) {
+    if ((Word & Entry.Mask) != Entry.Value || Entry.Predicated != Pred.Enabled)
+      continue;
+    MCInst Decoded;
+    if (Entry.Src1Kind == 3 && Src1 != (((Word >> 18) & 31) & ~1U))
+      return false;
+    Decoded.setOpcode(Entry.Opcode);
+    if (!addExtraOperand(Decoded, Entry.DstKind, (Word >> 23) & 31, Entry.SideB))
+      return false;
+    if (Pred.Enabled) {
+      Decoded.addOperand(MCOperand::createReg(Pred.Reg));
+      Decoded.addOperand(MCOperand::createImm(Pred.IsZero));
+    }
+    if (!addExtraOperand(Decoded, Entry.Src1Kind,
+                         (Word >> Entry.Src1Shift) & 31,
+                         Entry.SideB ^ Entry.Src1Cross) ||
+        !addExtraOperand(Decoded, Entry.Src2Kind,
+                         (Word >> Entry.Src2Shift) & 31,
+                         Entry.SideB ^ Entry.Src2Cross))
+      return false;
+    Decoded.addOperand(MCOperand::createImm(Word & 1));
+    Inst = Decoded;
+    return true;
+  }
+  return false;
+}
+
+static bool decodeExtraMemory(MCInst &Inst, uint32_t Word) {
+  Predicate Pred;
+  if (!decodePredicate(Word, Pred))
+    return false;
+  unsigned Mode = (Word >> 9) & 15;
+  bool Side = (Word >> 7) & 1, DataSide = (Word >> 1) & 1;
+  // Keep the established same-file opcode names.
+  unsigned Op = (Word >> 4) & 7;
+  if (Side == DataSide && !(Word & 0x100) &&
+      (Mode == 1 || Mode == 5 || (Op >= 6 && Mode >= 8)))
+    return false;
+  for (const auto &E : C6MemoryDecodeTable) {
+    if ((Word & E.Mask) != E.Value || E.Predicated != Pred.Enabled)
+      continue;
+    unsigned Data = E.IsPair ? decodeRegisterPair(DataSide, (Word >> 23) & 31)
+                             : decodeRegister(DataSide, (Word >> 23) & 31);
+    if (!Data)
+      return false;
+    unsigned Base = decodeRegister(Side, (Word >> 18) & 31);
+    Inst.setOpcode(E.Opcode);
+    if (E.IsLoad)
+      Inst.addOperand(MCOperand::createReg(Data));
+    if (E.UpdatesBase)
+      Inst.addOperand(MCOperand::createReg(Base));
+    if (Pred.Enabled) {
+      Inst.addOperand(MCOperand::createReg(Pred.Reg));
+      Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+    }
+    if (!E.IsLoad)
+      Inst.addOperand(MCOperand::createReg(Data));
+    Inst.addOperand(MCOperand::createReg(Base));
+    unsigned Offset = (Word >> 13) & 31;
+    Inst.addOperand(E.RegisterOffset
+                        ? MCOperand::createReg(decodeRegister(Side, Offset))
+                        : MCOperand::createImm(Offset));
+    Inst.addOperand(MCOperand::createImm(Word & 1));
+    return true;
+  }
+  return false;
+}
+
+static bool decodeControlMove(MCInst &Inst, uint32_t Word) {
+  bool Write = (Word & 0x3EFFE) == 0x3A2;
+  if (!Write && (Word & 0x3FFFE) != 0x3E2)
+    return false;
+  Predicate Pred;
+  if (!decodePredicate(Word, Pred))
+    return false;
+  unsigned Field = (Word >> (Write ? 23 : 18)) & 31;
+  unsigned Control = 0;
+  switch (Field) {
+  case 0: Control = TMS320::AMR; break;
+  case 1: Control = TMS320::CSR; break;
+  case 2: Control = Write ? TMS320::ISR : TMS320::IFR; break;
+  case 3: if (Write) Control = TMS320::ICR; break;
+  case 4: Control = TMS320::IER; break;
+  case 5: Control = TMS320::ISTP; break;
+  case 6: Control = TMS320::IRP; break;
+  case 7: Control = TMS320::NRP; break;
+  case 16: if (!Write) Control = TMS320::PCE1; break;
+  case 18: Control = TMS320::FADCR; break;
+  case 19: Control = TMS320::FAUCR; break;
+  case 20: Control = TMS320::FMCR; break;
+  }
+  if (!Control)
+    return false;
+  bool Cross = Write && (Word & 0x1000);
+  unsigned Reg = decodeRegister(!Cross, (Word >> (Write ? 18 : 23)) & 31);
+  Inst.setOpcode(Write ? (Pred.Enabled ? TMS320::MVC_WRITE_S2_PRED : TMS320::MVC_WRITE_S2)
+                       : (Pred.Enabled ? TMS320::MVC_READ_S2_PRED : TMS320::MVC_READ_S2));
+  if (Cross)
+    Inst.setOpcode(Pred.Enabled ? TMS320::MVC_WRITE_S2X_PRED : TMS320::MVC_WRITE_S2X);
+  Inst.addOperand(MCOperand::createReg(Write ? Control : Reg));
+  if (Pred.Enabled) {
+    Inst.addOperand(MCOperand::createReg(Pred.Reg));
+    Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+  }
+  Inst.addOperand(MCOperand::createReg(Write ? Reg : Control));
+  Inst.addOperand(MCOperand::createImm(Word & 1));
+  return true;
+}
+
 class TMS320Disassembler final : public MCDisassembler {
 public:
   using DecodeStatus = MCDisassembler::DecodeStatus;
@@ -543,11 +721,15 @@ public:
   DecodeStatus getInstruction(MCInst &Inst, uint64_t &Size,
                               ArrayRef<uint8_t> Bytes, uint64_t,
                               raw_ostream &) const override {
+    Inst.clear();
     Size = 0;
     if (Bytes.size() < 4)
       return Fail;
     const uint32_t Word = support::endian::read32le(Bytes.data());
     Size = 4;
+    if (decodeExtraInstruction(Inst, Word) || decodeExtraMemory(Inst, Word) ||
+        decodeControlMove(Inst, Word))
+      return Success;
     // No-unit NOP: count-1 is bits 16:13, p is bit 0, and all other bits are
     // reserved. C67x+ supports counts of one through nine cycles.
     if ((Word & 0xFFFE1FFE) == 0) {
@@ -1028,22 +1210,26 @@ public:
       return Success;
     }
 
-    // Constant-range CLR/SET bitfield operations.
-    if ((Word & 0xFC) == 0xC8 || (Word & 0xFC) == 0x88) {
+    // Constant-range bitfield operations: EXTU, EXT, SET, CLR.
+    if ((Word & 0x3C) == 0x08) {
       Predicate Pred;
       if (!decodePredicate(Word, Pred))
         return Fail;
-      const bool IsSet = (Word & 0xFC) == 0x88;
+      const unsigned Operation = (Word >> 6) & 3;
       const bool SideB = (Word >> 1) & 1;
       const unsigned Dst = (Word >> 23) & 0x1F;
       const unsigned Src = (Word >> 18) & 0x1F;
-      unsigned Opcode;
-      if (IsSet)
-        Opcode = SideB ? TMS320::SET_S2 : TMS320::SET_S1;
-      else
-        Opcode = SideB ? TMS320::CLR_S2 : TMS320::CLR_S1;
-      if (Pred.Enabled)
-        Opcode = getPredicatedOpcode(Opcode);
+      static const unsigned Opcodes[4][2][2] = {
+          {{TMS320::EXTU_S1, TMS320::EXTU_S1_PRED},
+           {TMS320::EXTU_S2, TMS320::EXTU_S2_PRED}},
+          {{TMS320::EXT_S1, TMS320::EXT_S1_PRED},
+           {TMS320::EXT_S2, TMS320::EXT_S2_PRED}},
+          {{TMS320::SET_S1, TMS320::SET_S1_PRED},
+           {TMS320::SET_S2, TMS320::SET_S2_PRED}},
+          {{TMS320::CLR_S1, TMS320::CLR_S1_PRED},
+           {TMS320::CLR_S2, TMS320::CLR_S2_PRED}},
+      };
+      unsigned Opcode = Opcodes[Operation][SideB][Pred.Enabled];
       Inst.setOpcode(Opcode);
       Inst.addOperand(MCOperand::createReg(decodeRegister(SideB, Dst)));
       if (Pred.Enabled) {

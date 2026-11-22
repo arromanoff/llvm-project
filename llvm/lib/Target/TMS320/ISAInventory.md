@@ -40,17 +40,37 @@ covered. This list is an implementation checklist, not a claim of completeness.
 | `LDB`, `LDBU`, `LDH`, `LDHU`, `LDW`, `STB`, `STH`, `STW` | Partial basic and D2 long-immediate forms; positive 5-/15-bit offsets; word-only update modes |
 | Predication | Partial: supported instruction forms with B0/B1/B2/A1/A2 predicates |
 
-## Remaining instruction families
+## Extended operand coverage
 
-Entries are grouped by the manual's functional-unit tables. Every family below
-still needs encoding/operand-form accounting and tests; some may share encodings
-with implemented families but have currently unsupported opcode variants.
+`TMS320InstrFormats.td` now provides shared operand/decoder metadata for:
+
+- `.L` signed-immediate arithmetic, logic and comparisons, unsigned comparison
+  immediates, 40-bit arithmetic/comparisons, ABS/NORM, and source-1 cross paths.
+- `.D` immediate arithmetic and address arithmetic.
+- `.M` immediate MPY, MPYSU, MPYI and MPYID.
+- DPINT, DPSP, DPTRUNC, INTDP, INTDPU, INTSPU, SPTRUNC and SPDP.
+- Single- and double-precision `.S` comparisons and C67x+ `.S` floating arithmetic.
+- EXT/EXTU, SSHL, and 40-bit shifts.
+- Basic memory negative offsets, byte/halfword updates, both data paths and
+  LDDW, including tied base-register writeback operands.
+- MVC with the control registers in SPRU733A Table 2-4, including direction
+  checks for read-only/write-only registers and the source cross path.
+
+These forms include both sides and predication. The extended MC fixtures use TI
+CGT 8.3.15 C6700 output; C67x+-only `.S` arithmetic vectors are manual-derived.
+`extended.mir` checks operand classes, control-register defs/uses, paired loads,
+writeback constraints, and verified serialization round trips.
+
+## Coverage audit notes
+
+Mnemonic coverage alone is insufficient for a completeness claim. The remaining
+audit is variant-level: boundary operands, reserved fields, alternate encodings,
+and comparison with a C67x+-capable reference toolchain.
 
 ### `.D`
 
-`LDDW`, `ZERO`;
-unimplemented addressing modes and data-register cross paths of the otherwise
-partially supported memory operations.
+LDDW and all twelve basic addressing modes are represented. ZERO is a SUB
+pseudo-operation and is decoded using the underlying arithmetic instruction.
 
 ### `.L`
 
@@ -63,23 +83,18 @@ Remaining operand and unit variants of implemented multiplier families.
 
 ### `.S`
 
-`CMPEQDP`, `CMPEQSP`, `CMPGTDP`, `CMPGTSP`,
-`CMPLTDP`, `CMPLTSP`, `DPSP`,
-`DPTRUNC`, `EXT`, `EXTU`, `SET`, `SPDP`, `SPTRUNC`,
-`SUBDP`, `SUBSP`;
-remaining branch, arithmetic, move, and unary forms where not explicitly listed.
+Comparisons, extraction, conversion and C67x+ floating arithmetic now have
+descriptors and decoding. Alias spellings are not separate encodings.
 
 ### `.L`/`.S` shared floating-point and conversion families
 
-`ABSSP`, `CMPEQDP`, `CMPEQSP`, `CMPGTDP`, `CMPGTSP`,
-`CMPLTDP`, `CMPLTSP`, `DPINT`, `DPSP`, `DPTRUNC`, `INTDP`, `INTDPU`, `INTSPU`,
-`SPDP`, `SPTRUNC`, `SUBDP`, `SUBSP`; remaining unit/operand forms.
+Floating-point state dependencies, delayed results and packet execution remain
+separate semantic work for lifting; decoding does not model those effects.
 
 ### No-unit / control
 
-Remaining NOP encodings and reserved-field validation. Interrupt/control
-register transfers and loop/emulation encodings must be checked against the
-C67x+ silicon scope before inclusion.
+MVC registers and access directions follow Table 2-4. Loop/emulation extensions
+from other C6000 variants must not be assumed to exist on C67x+.
 
 ## Validation rule
 

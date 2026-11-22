@@ -1,5 +1,10 @@
 # TMS320C672x / C67x+ target
 
+See [BackendOverview.md](BackendOverview.md) for the current backend overview,
+instruction-family semantics, MIR operand conventions, verified MIR examples,
+and implementation status. [ISAInventory.md](ISAInventory.md) tracks coverage
+and validation gaps.
+
 This target is an intentionally small initial decoding subset, not a general
 C6000 implementation. It recognizes little-endian C67x+ `NOP` counts 1 through
 9; selected `.L` `ADD`, `SUB`, `AND`, `OR`, `XOR`, and `MV` forms; register-
@@ -40,8 +45,9 @@ support predecrement, preincrement, postdecrement, and postincrement, with
 constant or register offsets. These forms preserve the updated base as a tied
 definition in MIR. The target supports matched `.D1T1` and `.D2T2` paths. MIR
 retains the data register, base register, offset, predicate, and p-bit;
-load/store descriptors are marked accordingly. Updated byte/halfword modes,
-doubleword operations, and cross-file T paths are not yet decoded. The D2-only
+load/store descriptors are marked accordingly. Extended forms also decode
+updated byte/halfword modes, LDDW, negative offsets, and cross-file T paths.
+The D2-only
 15-bit-offset forms using B14/B15 bases are also decoded for all eight load/
 store widths; the base is an implicit MIR use selected by the opcode.
 

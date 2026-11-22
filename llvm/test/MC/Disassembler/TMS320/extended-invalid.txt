@@ -1,0 +1,19 @@
+# RUN: llvm-mc --disassemble -triple=c6000 < %s 2>&1 | FileCheck %s
+# DP conversion requires matching low and high source fields.
+# CHECK: invalid instruction encoding
+0x18 0x01 0x0c 0x02
+# Odd long destination.
+# CHECK: invalid instruction encoding
+0x18 0xa4 0x8b 0x02
+# Odd LDDW destination.
+# CHECK: invalid instruction encoding
+0x64 0x63 0x88 0x02
+# Reserved memory addressing mode 2.
+# CHECK: invalid instruction encoding
+0x26 0x64 0x08 0x02
+# Read of write-only ICR.
+# CHECK: invalid instruction encoding
+0xe2 0x03 0x0c 0x02
+# Write to read-only PCE1.
+# CHECK: invalid instruction encoding
+0xa2 0x03 0x10 0x08
