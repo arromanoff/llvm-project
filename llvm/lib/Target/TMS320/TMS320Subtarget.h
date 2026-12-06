@@ -23,12 +23,15 @@ public:
 };
 
 class TMS320Subtarget final : public TMS320GenSubtargetInfo {
+  bool HasC674x = false;
+  bool NoCompact = false;
   TMS320RegisterInfo RI;
   TMS320InstrInfo InstrInfo;
   TMS320FrameLowering FrameLowering;
   TMS320TargetLowering TLInfo;
 
 public:
+  bool hasC674x() const { return HasC674x; }
   TMS320Subtarget(const Triple &TT, StringRef CPU, StringRef FS,
                   const TargetMachine &TM);
   void ParseSubtargetFeatures(StringRef CPU, StringRef TuneCPU,

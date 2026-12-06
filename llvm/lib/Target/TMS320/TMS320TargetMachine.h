@@ -5,6 +5,7 @@
 #define LLVM_LIB_TARGET_TMS320_TMS320TARGETMACHINE_H
 
 #include "TMS320Subtarget.h"
+#include "llvm/ADT/StringMap.h"
 #include "llvm/CodeGen/TargetPassConfig.h"
 #include "llvm/CodeGen/TargetLoweringObjectFileImpl.h"
 #include "llvm/Target/TargetMachine.h"
@@ -12,6 +13,7 @@
 namespace llvm {
 class TMS320TargetMachine final : public TargetMachine {
   TMS320Subtarget Subtarget;
+  mutable StringMap<std::unique_ptr<TMS320Subtarget>> Subtargets;
   std::unique_ptr<TargetLoweringObjectFileELF> ObjectFileLowering;
 
 public:
@@ -20,9 +22,7 @@ public:
                       std::optional<Reloc::Model> RM,
                       std::optional<CodeModel::Model> CM, CodeGenOptLevel OL,
                       bool JIT);
-  const TargetSubtargetInfo *getSubtargetImpl(const Function &) const override {
-    return &Subtarget;
-  }
+  const TargetSubtargetInfo *getSubtargetImpl(const Function &F) const override;
   TargetPassConfig *createPassConfig(PassManagerBase &PM) override;
   TargetLoweringObjectFile *getObjFileLowering() const override {
     return ObjectFileLowering.get();

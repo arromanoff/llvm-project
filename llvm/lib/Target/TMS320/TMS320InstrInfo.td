@@ -1633,6 +1633,32 @@ def B_S2_DISP_PRED : C6PredBranchDisp<
   let Inst{1} = 1;
 }
 
+// SPRUFE8B §3.12, pp. 165-169. These opcodes describe non-header packets
+// only. The count is independent of the architectural five-cycle delay.
+class C6BNOP<bit Reg, bit Pred, string Unit> : C6Inst<
+    !if(Pred, "$cond$z ", "")#"BNOP."#Unit#
+    " $target,$count ; p=$p, delay-slots=$delay"> {
+  dag Sources = (ins !if(Reg, GPR, brtarget):$target,
+                     uimm3:$count, uimm1:$p, uimm3:$delay);
+  let InOperandList = !if(Pred,
+      !con((ins condReg:$cond, condZero:$z), Sources), Sources);
+  let Predicates = [HasC674x];
+  let isBranch = 1;
+  let isIndirectBranch = Reg;
+  let isTerminator = 1;
+  let isBarrier = !not(Pred);
+  let hasDelaySlot = 1;
+  let hasSideEffects = 1;
+  // Displacement BNOP is unitless in hardware, even when printed with .S.
+  let TSFlags{3-0} = !if(Reg, 4, 0);
+}
+foreach Pred = 0-1 in {
+  def BNOP_S1_DISP#!if(Pred, "_PRED", "") : C6BNOP<0, Pred, "S1">;
+  def BNOP_S2_DISP#!if(Pred, "_PRED", "") : C6BNOP<0, Pred, "S2">;
+  def BNOP_S2#!if(Pred, "_PRED", "") : C6BNOP<1, Pred, "S2">;
+  def BNOP_S2X#!if(Pred, "_PRED", "") : C6BNOP<1, Pred, "S2X">;
+}
+
 class C6SystemBranch<bit IsNRP, string Mnemonic> : C6Inst<Mnemonic> {
   let Uses = !if(IsNRP, [NRP], [IRP]);
   bits<1> p;

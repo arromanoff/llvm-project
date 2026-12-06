@@ -1,0 +1,21 @@
+# RUN: split-file %s %t
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x < %t/short 2>&1 | FileCheck %s --check-prefix=MISSING
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x < %t/header 2>&1 | FileCheck %s --check-prefix=HEADER
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x -mattr=+no-compact < %t/header 2>&1 | FileCheck %s --check-prefix=HEADER
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x < %t/plain | FileCheck %s --check-prefix=PLAIN
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c67x+ < %t/plain | FileCheck %s --check-prefix=PLAIN
+# MISSING: warning: invalid instruction encoding
+# MISSING-NOT: BNOP.
+# HEADER-COUNT-8: warning: invalid instruction encoding
+# HEADER-NOT: BNOP.
+# HEADER-NOT: NOP 1
+# PLAIN-COUNT-8: NOP 1
+
+#--- short
+0x62 0xb3 0x80 0x00
+#--- header
+# A valid-looking 32-bit NOP must be rejected before the packet's header.
+# SPRUFE8B §3.10.2. Also covers 32-bit words in header packets (layout=0).
+0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0xe0
+#--- plain
+0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0  0 0 0 0

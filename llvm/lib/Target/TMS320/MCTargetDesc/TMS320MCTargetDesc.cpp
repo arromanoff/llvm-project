@@ -55,7 +55,9 @@ public:
     if (Inst.getOpcode() == TMS320::B_S2_PRED ||
         Inst.getOpcode() == TMS320::B_S2X_PRED ||
         Inst.getOpcode() == TMS320::B_IRP_PRED ||
-        Inst.getOpcode() == TMS320::B_NRP_PRED)
+        Inst.getOpcode() == TMS320::B_NRP_PRED ||
+        Inst.getOpcode() == TMS320::BNOP_S2_PRED ||
+        Inst.getOpcode() == TMS320::BNOP_S2X_PRED)
       return true;
     return MCInstrAnalysis::isConditionalBranch(Inst);
   }
@@ -64,7 +66,9 @@ public:
     if (Inst.getOpcode() == TMS320::B_S2 ||
         Inst.getOpcode() == TMS320::B_S2X ||
         Inst.getOpcode() == TMS320::B_IRP ||
-        Inst.getOpcode() == TMS320::B_NRP)
+        Inst.getOpcode() == TMS320::B_NRP ||
+        Inst.getOpcode() == TMS320::BNOP_S2 ||
+        Inst.getOpcode() == TMS320::BNOP_S2X)
       return true;
     return MCInstrAnalysis::isUnconditionalBranch(Inst);
   }
@@ -73,6 +77,14 @@ public:
                       uint64_t &Target) const override {
     unsigned ImmOp;
     switch (Inst.getOpcode()) {
+    case TMS320::BNOP_S1_DISP:
+    case TMS320::BNOP_S2_DISP:
+      ImmOp = 0;
+      break;
+    case TMS320::BNOP_S1_DISP_PRED:
+    case TMS320::BNOP_S2_DISP_PRED:
+      ImmOp = 2;
+      break;
     case TMS320::B_S1_DISP:
     case TMS320::B_S2_DISP:
       ImmOp = 2;

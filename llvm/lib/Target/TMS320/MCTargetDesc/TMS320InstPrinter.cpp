@@ -38,7 +38,11 @@ void TMS320InstPrinter::printOperand(const MCInst *MI, uint64_t Address,
   if (MI->getOpcode() == TMS320::B_S1_DISP ||
       MI->getOpcode() == TMS320::B_S2_DISP ||
       MI->getOpcode() == TMS320::B_S1_DISP_PRED ||
-      MI->getOpcode() == TMS320::B_S2_DISP_PRED) {
+      MI->getOpcode() == TMS320::B_S2_DISP_PRED ||
+      MI->getOpcode() == TMS320::BNOP_S1_DISP ||
+      MI->getOpcode() == TMS320::BNOP_S2_DISP ||
+      MI->getOpcode() == TMS320::BNOP_S1_DISP_PRED ||
+      MI->getOpcode() == TMS320::BNOP_S2_DISP_PRED) {
     const int64_t Displacement =
         SignExtend64<21>(MI->getOperand(OpNo).getImm());
     const uint64_t Target = static_cast<uint32_t>(

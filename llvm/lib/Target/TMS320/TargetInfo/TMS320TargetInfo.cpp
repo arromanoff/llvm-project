@@ -16,5 +16,5 @@ Target &llvm::getTheTMS320Target() {
 extern "C" LLVM_ABI LLVM_EXTERNAL_VISIBILITY void
 LLVMInitializeTMS320TargetInfo() {
   RegisterTarget<Triple::c6000> X(getTheTMS320Target(), "c6000",
-                                 "TMS320C6000 (C67x+ subset)", "TMS320");
+                                 "TMS320C6000 (C67x+ and C674x subsets)", "TMS320");
 }

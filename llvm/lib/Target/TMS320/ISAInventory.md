@@ -7,6 +7,30 @@ covered. This list is an implementation checklist, not a claim of completeness.
 
 ## Coverage implemented so far
 
+### Supported-input matrix
+
+| Input | Decode | Direct-branch analysis | Structural MIR |
+| --- | --- | --- | --- |
+| C67x+ (`generic`, `c672x`, `c67x+`) | Existing partial subset | B, PCE1 + signed word offset | Existing operand/event contract |
+| Restricted C674x (`c674x`, `c6740`) | Shared subset plus 32-bit BNOP; A0 predicates | B and BNOP in non-header packets, 32-bit wraparound | Operand round trips; consumer timing integration pending |
+| Compact/header-based C674x | Rejected before interpreting packet words | Unsupported, including 32-bit BNOP in header packets | Unsupported |
+| C674x hardware loops | Unsupported | No reconstructed loop CFG | Pending loop-state contract |
+
+BNOP uses the SPRUFE8B §3.12 pp. 165–169 scst12/ucst3 and xuint/ucst3
+maps. Displacement low bits `0x120/0x122` and register fixed fields
+`0x00800362` do not overlap the implemented C67x+ B encodings. These paths
+are gated by the C674x feature before shared decoding. SPRUFE8B §3.10.2
+defines the packet header check. This does not constitute an audit of every
+C67x+ instruction variant on C674x.
+
+CALLP/ADDKPC need separate return-address/PC and inserted-cycle operands;
+they are not aliases for BNOP. MVC to ILC (observed in the optimized loop)
+is rejected, as are RILC and the unmodeled C674x control-register extensions.
+Ordinary supported B conditionals remain available. Calls and unresolved code
+relocations are not part of this milestone.
+
+### C67x+ families
+
 | Family | Status |
 | --- | --- |
 | `NOP` | Counts 1–9; packet p-bit |

@@ -1,9 +1,36 @@
-# TMS320C672x / C67x+ target
+# TMS320C6000 decoding and structural MIR
 
-See [BackendOverview.md](BackendOverview.md) for the current backend overview,
-instruction-family semantics, MIR operand conventions, verified MIR examples,
-and implementation status. [ISAInventory.md](ISAInventory.md) tracks coverage
-and validation gaps.
+See [StructuralMIR.md](StructuralMIR.md) for the interchange contract and
+[ISAInventory.md](ISAInventory.md) for coverage and validation gaps.
+
+## CPU selection and C674x baseline
+
+`generic`, `c672x`, and `c67x+` retain the C67x+ behavior below. Select
+`-mcpu=c674x` (alias `c6740`) for the C674x extensions. The initial C674x
+deliverable is little-endian, non-header 32-bit decoding and structural MIR,
+including both BNOP forms, counts 0–7, cross paths and all six predicates.
+Supported shared instructions also accept the C674x A0 predicate. Function
+`target-cpu` and `target-features` attributes select the MIR subtarget.
+
+The decoder requires bytes through the enclosing aligned 32-byte fetch
+packet's final word. It rejects header-based packets **before** decoding their
+first word, including packets containing 32-bit instructions. If the caller
+cannot supply that bounded context, it must independently verify non-header
+input and explicitly select `-mattr=+no-compact`. This is a caller assertion,
+not compact detection; a visible compact header is still rejected. Do not use
+it on arbitrary C674x binaries. Short llvm-mc fixtures need this assertion.
+CPU selection alone never asserts that compression is disabled.
+
+TI CGT 8.3.15 reproducer sources and commands are in
+`llvm/test/MC/Disassembler/TMS320/Inputs/c674x-{probe,loop}.c` and
+`c674x-bnop.asm`. All Probe A instructions decode (TI MV aliases print as
+canonical OR-immediate). The optimized loop is a negative/later-milestone
+input. Compact instructions, software loops, CALLP/ADDKPC, C674x-only control
+registers and relocation resolution remain unsupported. The llvm-bleach
+BNOP timing/CPU integration checkpoint is pending; decoding and verified MIR
+serialization do not imply end-to-end C674x lifting.
+
+## C67x+ subset
 
 This target is an intentionally small initial decoding subset, not a general
 C6000 implementation. It recognizes little-endian C67x+ `NOP` counts 1 through

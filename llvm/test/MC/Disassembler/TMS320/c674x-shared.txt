@@ -1,0 +1,26 @@
+# RUN: split-file %s %t
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x -mattr=+no-compact < %t/shared | FileCheck %s
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c67x+ < %t/shared | FileCheck %s
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x -mattr=+no-compact < %t/a0 | FileCheck %s --check-prefix=A0
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c67x+ < %t/a0 2>&1 | FileCheck %s --check-prefix=OLD
+# CHECK: OR.L1 0,A4,A3 ; p=1
+# CHECK: OR.S1X 0,B3,A0 ; p=0
+# CHECK: LDW.D1 *+A3[0],A4 ; p=0
+# CHECK: ADD.L1 1,A4,A4 ; p=0
+# CHECK: STW.D1 A4,*+A3[0] ; p=0
+# CHECK: ADDSP.L1X A4,B4,A4 ; p=0
+# A0: [A0] ADD.L1 1,A4,A4 ; p=0
+# A0: [!A0] MVK.S1 0,A4 ; p=0
+# OLD-COUNT-2: warning: invalid instruction encoding
+#--- shared
+# Shared words from TI CGT 8.3.15 Probe A.
+0xd9 0x0f 0x90 0x01
+0xa0 0x16 0x0c 0x00
+0x64 0x02 0x0c 0x02
+0x58 0x20 0x10 0x02
+0x74 0x02 0x0c 0x02
+0x18 0x92 0x10 0x02
+#--- a0
+# Manual-derived predicate field creg=6, SPRUFE8B §3.5.
+0x58 0x20 0x10 0xc2
+0x28 0x00 0x00 0xd2

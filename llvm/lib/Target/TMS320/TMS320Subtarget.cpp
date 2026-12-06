@@ -2,6 +2,7 @@
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #include "TMS320Subtarget.h"
+#include "MCTargetDesc/TMS320MCTargetDesc.h"
 
 using namespace llvm;
 

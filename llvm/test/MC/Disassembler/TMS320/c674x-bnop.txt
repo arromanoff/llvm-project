@@ -1,0 +1,43 @@
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x -mattr=+no-compact < %s | FileCheck %s
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c67x+ < %s 2>&1 | FileCheck %s --check-prefix=OLD
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x -mattr=-c674x,+no-compact < %s 2>&1 | FileCheck %s --check-prefix=OLD
+# OLD: warning: invalid instruction encoding
+# OLD-NOT: BNOP.
+# TI CGT 8.3.15: Inputs/c674x-bnop.asm (NOP padding omitted).
+# Each input line starts at address zero in llvm-mc.
+0x20 0x01 0x00 0x00
+# CHECK: BNOP.S1 0x00000000,0 ; p=0, delay-slots=5
+0x22 0x21 0x00 0x20
+# CHECK: [B0] BNOP.S2 0x00000000,1 ; p=0, delay-slots=5
+0x20 0x41 0x00 0x50
+# CHECK: [!B1] BNOP.S1 0x00000000,2 ; p=0, delay-slots=5
+0x62 0x63 0xfc 0x60
+# CHECK: [B2] BNOP.S2 B31,3 ; p=0, delay-slots=5
+0x62 0x93 0xfc 0x90
+# CHECK: [!A1] BNOP.S2X A31,4 ; p=0, delay-slots=5
+0x62 0xa3 0x8c 0xa0
+# CHECK: [A2] BNOP.S2 B3,5 ; p=0, delay-slots=5
+0x62 0xd3 0x80 0xc0
+# CHECK: [A0] BNOP.S2X A0,6 ; p=0, delay-slots=5
+0x22 0xe1 0xf8 0xdf
+# CHECK: [!A0] BNOP.S2 0xffffffe0,7 ; p=0, delay-slots=5
+
+# Manual-derived boundaries/p-bit, SPRUFE8B pp. 165-169.
+0x21 0x01 0x00 0x08
+# CHECK: BNOP.S1 0xffffe000,0 ; p=1, delay-slots=5
+0x22 0xe1 0xff 0x07
+# CHECK: BNOP.S2 0x00001ffc,7 ; p=0, delay-slots=5
+0x63 0x03 0x80 0x00
+# CHECK: BNOP.S2 B0,0 ; p=1, delay-slots=5
+
+# Manual-derived complementary predicate polarities (SPRUFE8B §3.5).
+0x62 0xa3 0x8c 0x30
+# CHECK: [!B0] BNOP.S2 B3,5
+0x62 0xa3 0x8c 0x40
+# CHECK: [B1] BNOP.S2 B3,5
+0x62 0xa3 0x8c 0x70
+# CHECK: [!B2] BNOP.S2 B3,5
+0x62 0xa3 0x8c 0x80
+# CHECK: [A1] BNOP.S2 B3,5
+0x62 0xa3 0x8c 0xb0
+# CHECK: [!A2] BNOP.S2 B3,5

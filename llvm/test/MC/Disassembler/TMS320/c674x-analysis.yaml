@@ -1,0 +1,33 @@
+# RUN: yaml2obj %s -o %t
+# RUN: llvm-objdump -d --mcpu=c674x %t | FileCheck %s
+# RUN: llvm-objdump -d --mcpu=c674x --adjust-vma=0xffffefe0 %t | FileCheck %s --check-prefix=WRAP
+# Manual-derived scst12 extremes and signed -1 at nonzero PCs.
+# The trailing BNOP targets itself; objdump's symbolic annotation exercises
+# MCInstrAnalysis as well as the instruction printer.
+# CHECK: 1000: {{.*}} BNOP.S1 0xfffff000,0
+# CHECK: 1004: {{.*}} BNOP.S2 0x00002ffc,7
+# CHECK: 1008: {{.*}} BNOP.S1 0x00000ffc,3
+# CHECK: 101c: {{.*}} BNOP.S1 0x0000101c,5 {{.*}} <self>
+# WRAP: ffffffe0: {{.*}} BNOP.S1 0xffffdfe0,0
+# WRAP: ffffffe4: {{.*}} BNOP.S2 0x00001fdc,7
+# WRAP: ffffffe8: {{.*}} BNOP.S1 0xffffffdc,3
+# WRAP: fffffffc: {{.*}} BNOP.S1 0xfffffffc,5 {{.*}} <self>
+--- !ELF
+FileHeader:
+  Class: ELFCLASS32
+  Data: ELFDATA2LSB
+  Type: ET_EXEC
+  Machine: EM_TI_C6000
+Sections:
+  - Name: .text
+    Type: SHT_PROGBITS
+    Flags: [ SHF_ALLOC, SHF_EXECINSTR ]
+    Address: 0x1000
+    AddressAlign: 32
+    Content: '2001000822e1ff072061ff0f0000000000000000000000000000000020a10700'
+Symbols:
+  - Name: self
+    Type: STT_FUNC
+    Section: .text
+    Value: 0x101c
+    Size: 4

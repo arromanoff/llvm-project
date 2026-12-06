@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 #include "TMS320TargetMachine.h"
 #include "TargetInfo/TMS320TargetInfo.h"
+#include "llvm/IR/Function.h"
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Support/Compiler.h"
 
@@ -24,6 +25,21 @@ TMS320TargetMachine::TMS320TargetMachine(
   STI.reset(T.createMCSubtargetInfo(TT, CPU, FS));
   if (MRI)
     AsmInfo.reset(T.createMCAsmInfo(*MRI, TT, this->Options.MCOptions));
+}
+
+const TargetSubtargetInfo *
+TMS320TargetMachine::getSubtargetImpl(const Function &F) const {
+  Attribute CPUAttr = F.getFnAttribute("target-cpu");
+  Attribute FSAttr = F.getFnAttribute("target-features");
+  if (!CPUAttr.isValid() && !FSAttr.isValid())
+    return &Subtarget;
+  StringRef CPU = CPUAttr.isValid() ? CPUAttr.getValueAsString() : getTargetCPU();
+  StringRef FS =
+      FSAttr.isValid() ? FSAttr.getValueAsString() : getTargetFeatureString();
+  auto &ST = Subtargets[(CPU + ":" + FS).str()];
+  if (!ST)
+    ST = std::make_unique<TMS320Subtarget>(getTargetTriple(), CPU, FS, *this);
+  return ST.get();
 }
 
 TargetPassConfig *

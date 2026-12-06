@@ -1,0 +1,55 @@
+# RUN: llc -mtriple=c6000 -run-pass=none -verify-machineinstrs %s -o %t.1.mir
+# RUN: llc -mtriple=c6000 -run-pass=none -verify-machineinstrs %t.1.mir -o %t.2.mir
+# RUN: FileCheck %s < %t.2.mir
+# Handwritten serialization witness for the TI Probe A operands. This does
+# not test consumer lifting or implement a timing transformation.
+--- |
+  define void @increment() #0 { ret void }
+  define void @add_ints() #0 { ret void }
+  define void @add_floats() #0 { ret void }
+  attributes #0 = { "target-cpu"="c674x" "target-features"="+no-compact" }
+...
+---
+name: increment
+tracksRegLiveness: false
+body: |
+  bb.0:
+    $a3 = OR_IMM_L1 0, $a4, 1
+    $a0 = OR_IMM_S1X 0, $b3, 0
+    $a4 = LDW_D1 $a3, 0, 0
+    C6_ISSUE 8418146, $a0, 3, 0, 5
+    $a4 = ADD_IMM_L1 1, $a4, 0
+    STW_D1 $a4, $a3, 0, 0
+    C6_EXIT 12
+...
+---
+name: add_ints
+tracksRegLiveness: false
+body: |
+  bb.0:
+    $a0 = OR_IMM_L1X 0, $b3, 0
+    $a4 = ADD_L1X $a4, $b4, 0
+    BNOP_S2X $a0, 5, 0, 5
+...
+---
+name: add_floats
+tracksRegLiveness: false
+body: |
+  bb.0:
+    $a0 = OR_IMM_L1X 0, $b3, 0
+    $a4 = ADDSP_L1X $a4, $b4, 0
+    BNOP_S2X $a0, 5, 0, 5
+...
+# CHECK: $a3 = OR_IMM_L1 0, $a4, 1
+# CHECK-NEXT: $a0 = OR_IMM_S1X 0, $b3, 0
+# CHECK-NEXT: $a4 = LDW_D1 $a3, 0, 0
+# CHECK-NEXT: C6_ISSUE 8418146, $a0, 3, 0, 5
+# CHECK-NEXT: $a4 = ADD_IMM_L1 1, $a4, 0
+# CHECK-NEXT: STW_D1 $a4, $a3, 0, 0
+# CHECK-NEXT: C6_EXIT 12
+# CHECK: $a0 = OR_IMM_L1X 0, $b3, 0
+# CHECK-NEXT: $a4 = ADD_L1X $a4, $b4, 0
+# CHECK-NEXT: BNOP_S2X $a0, 5, 0, 5
+# CHECK: $a0 = OR_IMM_L1X 0, $b3, 0
+# CHECK-NEXT: $a4 = ADDSP_L1X $a4, $b4, 0
+# CHECK-NEXT: BNOP_S2X $a0, 5, 0, 5

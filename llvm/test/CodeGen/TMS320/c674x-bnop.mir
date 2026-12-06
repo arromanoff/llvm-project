@@ -1,0 +1,55 @@
+# RUN: llc -mtriple=c6000 -run-pass=none -verify-machineinstrs %s -o %t.1.mir
+# RUN: llc -mtriple=c6000 -run-pass=none -verify-machineinstrs %t.1.mir -o %t.2.mir
+# RUN: FileCheck %s < %t.2.mir
+# Serialization only; timing/CFG reconstruction belongs to the consumer.
+--- |
+  define void @direct() #0 { ret void }
+  define void @indirect() #1 { ret void }
+  define void @conditional() #0 { ret void }
+  define void @sampled() #0 { ret void }
+  attributes #0 = { "target-cpu"="c674x" "target-features"="+no-compact" }
+  attributes #1 = { "target-cpu"="c6740" "target-features"="+no-compact" }
+...
+---
+name: direct
+tracksRegLiveness: false
+body: |
+  bb.0:
+    successors: %bb.1
+    BNOP_S1_DISP %bb.1, 0, 0, 5
+  bb.1:
+    NOP 1
+...
+---
+name: indirect
+tracksRegLiveness: false
+body: |
+  bb.0:
+    BNOP_S2X $a0, 5, 0, 5
+...
+---
+name: conditional
+tracksRegLiveness: false
+body: |
+  bb.0:
+    BNOP_S2_PRED $a0, 1, $b31, 7, 1, 5
+...
+---
+name: sampled
+tracksRegLiveness: false
+body: |
+  bb.0:
+    C6_ISSUE 545313634, $b0, 0, $a0, 6, 0, 5
+    $a0 = MVK_S1 4, 0
+    $b0 = MVK_S2 0, 0
+    C6_EXIT_COND 12
+...
+# CHECK: "target-cpu"="c674x" "target-features"="+no-compact"
+# CHECK: "target-cpu"="c6740" "target-features"="+no-compact"
+# CHECK: BNOP_S1_DISP %bb.1, 0, 0, 5
+# CHECK: BNOP_S2X $a0, 5, 0, 5
+# CHECK: BNOP_S2_PRED $a0, 1, $b31, 7, 1, 5
+# CHECK: C6_ISSUE 545313634, $b0, 0, $a0, 6, 0, 5
+# CHECK-NEXT: $a0 = MVK_S1 4, 0
+# CHECK-NEXT: $b0 = MVK_S2 0, 0
+# CHECK-NEXT: C6_EXIT_COND 12

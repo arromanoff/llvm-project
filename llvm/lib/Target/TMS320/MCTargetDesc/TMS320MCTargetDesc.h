@@ -7,6 +7,9 @@
 #include "llvm/Support/DataTypes.h"
 #include "llvm/ADT/StringRef.h"
 
+#define GET_SUBTARGETINFO_ENUM
+#include "TMS320GenSubtargetInfo.inc"
+
 namespace llvm {
 class MCInstrInfo;
 class MCRegisterInfo;

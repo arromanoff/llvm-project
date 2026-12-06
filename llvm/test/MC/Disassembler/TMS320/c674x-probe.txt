@@ -1,0 +1,28 @@
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x -mattr=+no-compact < %s | FileCheck %s
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c6740 -mattr=+no-compact < %s | FileCheck %s
+# TI CGT 8.3.15 output from Inputs/c674x-probe.c, .text offsets 0x00-0x2c.
+# Canonical OR-immediate is TI's MV alias in these encodings.
+0xd9 0x0f 0x90 0x01
+# CHECK: OR.L1 0,A4,A3 ; p=1
+0xa0 0x16 0x0c 0x00
+# CHECK: OR.S1X 0,B3,A0 ; p=0
+0x64 0x02 0x0c 0x02
+# CHECK: LDW.D1 *+A3[0],A4 ; p=0
+0x62 0x73 0x80 0x00
+# CHECK: BNOP.S2X A0,3 ; p=0, delay-slots=5
+0x58 0x20 0x10 0x02
+# CHECK: ADD.L1 1,A4,A4 ; p=0
+0x74 0x02 0x0c 0x02
+# CHECK: STW.D1 A4,*+A3[0] ; p=0
+0xd8 0x1f 0x0c 0x00
+# CHECK: OR.L1X 0,B3,A0 ; p=0
+0x78 0x90 0x10 0x02
+# CHECK: ADD.L1X A4,B4,A4 ; p=0
+0x62 0xb3 0x80 0x00
+# CHECK: BNOP.S2X A0,5 ; p=0, delay-slots=5
+0xd8 0x1f 0x0c 0x00
+# CHECK: OR.L1X 0,B3,A0 ; p=0
+0x18 0x92 0x10 0x02
+# CHECK: ADDSP.L1X A4,B4,A4 ; p=0
+0x62 0xb3 0x80 0x00
+# CHECK: BNOP.S2X A0,5 ; p=0, delay-slots=5

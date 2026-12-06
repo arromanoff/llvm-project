@@ -6,6 +6,7 @@
 #include "TargetInfo/TMS320TargetInfo.h"
 #include "llvm/MC/MCDisassembler/MCDisassembler.h"
 #include "llvm/MC/MCInst.h"
+#include "llvm/MC/MCSubtargetInfo.h"
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Support/Compiler.h"
 #include "llvm/Support/Endian.h"
@@ -60,7 +61,7 @@ struct Predicate {
   unsigned IsZero;
 };
 
-static bool decodePredicate(uint32_t Word, Predicate &Pred) {
+static bool decodePredicate(uint32_t Word, Predicate &Pred, bool C674x) {
   const unsigned CReg = (Word >> 29) & 7;
   const unsigned Z = (Word >> 28) & 1;
   if (CReg == 0) {
@@ -69,10 +70,11 @@ static bool decodePredicate(uint32_t Word, Predicate &Pred) {
     Pred = {false, 0, 0}; // Unconditional form.
     return true;
   }
-  if (CReg > 5)
+  if (CReg > (C674x ? 6U : 5U))
     return false;
   static const unsigned PredicateRegisters[] = {
-      TMS320::B0, TMS320::B1, TMS320::B2, TMS320::A1, TMS320::A2};
+      TMS320::B0, TMS320::B1, TMS320::B2,
+      TMS320::A1, TMS320::A2, TMS320::A0};
   Pred = {true, PredicateRegisters[CReg - 1], Z};
   return true;
 }
@@ -588,9 +590,9 @@ static bool addExtraOperand(MCInst &Inst, unsigned Kind, unsigned Field,
   }
 }
 
-static bool decodeExtraInstruction(MCInst &Inst, uint32_t Word) {
+static bool decodeExtraInstruction(MCInst &Inst, uint32_t Word, bool C674x) {
   Predicate Pred;
-  if (!decodePredicate(Word, Pred))
+  if (!decodePredicate(Word, Pred, C674x))
     return false;
 
   // Preserve the existing canonical MV/NEG/NOT opcodes for their aliases.
@@ -630,9 +632,9 @@ static bool decodeExtraInstruction(MCInst &Inst, uint32_t Word) {
   return false;
 }
 
-static bool decodeExtraMemory(MCInst &Inst, uint32_t Word) {
+static bool decodeExtraMemory(MCInst &Inst, uint32_t Word, bool C674x) {
   Predicate Pred;
-  if (!decodePredicate(Word, Pred))
+  if (!decodePredicate(Word, Pred, C674x))
     return false;
   unsigned Mode = (Word >> 9) & 15;
   bool Side = (Word >> 7) & 1, DataSide = (Word >> 1) & 1;
@@ -671,12 +673,12 @@ static bool decodeExtraMemory(MCInst &Inst, uint32_t Word) {
   return false;
 }
 
-static bool decodeControlMove(MCInst &Inst, uint32_t Word) {
+static bool decodeControlMove(MCInst &Inst, uint32_t Word, bool C674x) {
   bool Write = (Word & 0x3EFFE) == 0x3A2;
   if (!Write && (Word & 0x3FFFE) != 0x3E2)
     return false;
   Predicate Pred;
-  if (!decodePredicate(Word, Pred))
+  if (!decodePredicate(Word, Pred, C674x))
     return false;
   unsigned Field = (Word >> (Write ? 23 : 18)) & 31;
   unsigned Control = 0;
@@ -719,16 +721,68 @@ public:
       : MCDisassembler(STI, Ctx) {}
 
   DecodeStatus getInstruction(MCInst &Inst, uint64_t &Size,
-                              ArrayRef<uint8_t> Bytes, uint64_t,
-                              raw_ostream &) const override {
+                              ArrayRef<uint8_t> Bytes, uint64_t Address,
+                              raw_ostream &Comments) const override {
     Inst.clear();
     Size = 0;
     if (Bytes.size() < 4)
       return Fail;
-    const uint32_t Word = support::endian::read32le(Bytes.data());
     Size = 4;
-    if (decodeExtraInstruction(Inst, Word) || decodeExtraMemory(Inst, Word) ||
-        decodeControlMove(Inst, Word))
+    const bool C674x = STI.getFeatureBits()[TMS320::FeatureC674x];
+    if (C674x) {
+      if (Address & 3)
+        return Fail;
+      // SPRUFE8B §3.10.2: inspect the enclosing packet's last word before
+      // interpreting any instruction. A caller may supply a section suffix;
+      // never read outside it, or guess from a plausible 32-bit opcode.
+      unsigned HeaderOffset = 28 - (Address & 31);
+      if (Bytes.size() >= HeaderOffset + 4) {
+        if ((support::endian::read32le(Bytes.data() + HeaderOffset) >> 28) == 14) {
+          Comments << "C674x compact header-based packets are unsupported";
+          return Fail;
+        }
+      } else if (!STI.getFeatureBits()[TMS320::FeatureNoCompact]) {
+        Comments << "C674x fetch-packet context unavailable; use +no-compact "
+                    "only for independently verified non-header input";
+        return Fail;
+      }
+    }
+    const uint32_t Word = support::endian::read32le(Bytes.data());
+    // SPRUFE8B §3.12 BNOP: displacement scst12/ucst3 and register/ucst3.
+    const bool BNOPDisp = (Word & 0x1FFC) == 0x120;
+    const bool BNOPReg = (Word & 0x0F830FFE) == 0x00800362;
+    if (BNOPDisp || BNOPReg) {
+      Predicate Pred;
+      if (!C674x || !decodePredicate(Word, Pred, true))
+        return Fail;
+      bool SideB = Word & 2, Cross = Word & 0x1000;
+      unsigned Opcode;
+      if (BNOPDisp) {
+        static const unsigned Opcodes[2][2] = {
+            {TMS320::BNOP_S1_DISP, TMS320::BNOP_S1_DISP_PRED},
+            {TMS320::BNOP_S2_DISP, TMS320::BNOP_S2_DISP_PRED}};
+        Opcode = Opcodes[SideB][Pred.Enabled];
+      } else {
+        Opcode = Cross ? (Pred.Enabled ? TMS320::BNOP_S2X_PRED : TMS320::BNOP_S2X)
+                       : (Pred.Enabled ? TMS320::BNOP_S2_PRED : TMS320::BNOP_S2);
+      }
+      Inst.setOpcode(Opcode);
+      if (Pred.Enabled) {
+        Inst.addOperand(MCOperand::createReg(Pred.Reg));
+        Inst.addOperand(MCOperand::createImm(Pred.IsZero));
+      }
+      Inst.addOperand(
+          BNOPDisp
+              ? MCOperand::createImm(SignExtend64<12>((Word >> 16) & 0xFFF))
+              : MCOperand::createReg(decodeRegister(!Cross, (Word >> 18) & 31)));
+      Inst.addOperand(MCOperand::createImm((Word >> 13) & 7));
+      Inst.addOperand(MCOperand::createImm(Word & 1));
+      Inst.addOperand(MCOperand::createImm(5));
+      return Success;
+    }
+    if (decodeExtraInstruction(Inst, Word, C674x) ||
+        decodeExtraMemory(Inst, Word, C674x) ||
+        decodeControlMove(Inst, Word, C674x))
       return Success;
     // No-unit NOP: count-1 is bits 16:13, p is bit 0, and all other bits are
     // reserved. C67x+ supports counts of one through nine cycles.
@@ -748,7 +802,7 @@ public:
     // MVK .S1/.S2, signed 16-bit immediate.
     if ((Word & 0x7C) == 0x28) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const bool SideB = (Word >> 1) & 1;
       unsigned Opcode = SideB ? TMS320::MVK_S2 : TMS320::MVK_S1;
@@ -771,7 +825,7 @@ public:
     // tied input operand in MCInst/MIR.
     if ((Word & 0x7C) == 0x50) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const bool SideB = (Word >> 1) & 1;
       const unsigned Dst = (Word >> 23) & 0x1F;
@@ -795,7 +849,7 @@ public:
     // instruction as MVKH, retaining the destination's tied input.
     if ((Word & 0x7C) == 0x68) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const bool SideB = (Word >> 1) & 1;
       const unsigned Dst = (Word >> 23) & 0x1F;
@@ -817,7 +871,7 @@ public:
     // Basic .D-unit integer ADD/SUB/MV register forms.
     if ((Word & 0x7C) == 0x40) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const bool SideB = (Word >> 1) & 1;
       const unsigned Dst = (Word >> 23) & 0x1F;
@@ -883,7 +937,7 @@ public:
       const unsigned MOpcode = (Word >> 6) & 0x1F;
       if (MOpcode == 0b10110 || MOpcode == 0b10111) {
         Predicate Pred;
-        if (!decodePredicate(Word, Pred))
+        if (!decodePredicate(Word, Pred, C674x))
           return Fail;
         const bool SideB = (Word >> 1) & 1;
         const bool Cross = (Word >> 12) & 1;
@@ -931,7 +985,7 @@ public:
           MOpcode == 0b00100 || MOpcode == 0b01000 || MOpcode == 0b01110 ||
           MOpcode == 0b11100) {
         Predicate Pred;
-        if (!decodePredicate(Word, Pred))
+        if (!decodePredicate(Word, Pred, C674x))
           return Fail;
         const bool SideB = (Word >> 1) & 1;
         const bool Cross = (Word >> 12) & 1;
@@ -1028,7 +1082,7 @@ public:
          SShiftOpcode == 0b101100 || SShiftOpcode == 0b101101 ||
          SShiftOpcode == 0b101110)) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const bool SideB = (Word >> 1) & 1;
       const bool Cross = (Word >> 12) & 1;
@@ -1213,7 +1267,7 @@ public:
     // Constant-range bitfield operations: EXTU, EXT, SET, CLR.
     if ((Word & 0x3C) == 0x08) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const unsigned Operation = (Word >> 6) & 3;
       const bool SideB = (Word >> 1) & 1;
@@ -1248,7 +1302,7 @@ public:
     // src1, rather than src2, on the cross path.
     if ((Word & 0x1C) == 0x18) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const unsigned Dst = (Word >> 23) & 0x1F;
       const unsigned Src2 = (Word >> 18) & 0x1F;
@@ -1507,7 +1561,7 @@ public:
       if (!IsLoad && !IsStore)
         return Fail;
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const bool DataSideB = (Word >> 1) & 1;
       const bool Base15 = (Word >> 7) & 1;
@@ -1613,7 +1667,7 @@ public:
         (Mode == 1 || Mode == 5 || (MemoryKind == 0 && UpdatesBase)) &&
         ((Word >> 8) & 1) == 0) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const bool SideB = (Word >> 7) & 1;
       const bool DataSideB = (Word >> 1) & 1;
@@ -1700,7 +1754,7 @@ public:
     // MC instruction analysis resolves it from the fetch-packet base.
     if ((Word & 0x7C) == 0x10) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const bool SideB = (Word >> 1) & 1;
       unsigned Opcode = SideB ? TMS320::B_S2_DISP : TMS320::B_S1_DISP;
@@ -1722,7 +1776,7 @@ public:
     // delay-slot count for MachineInstr/MIR consumers.
     if ((Word & 0x0F83EFFE) == 0x362) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const unsigned Src = (Word >> 18) & 0x1F;
       const bool Cross = (Word >> 12) & 1;
@@ -1745,7 +1799,7 @@ public:
     if ((Word & 0x0FFFFFFE) == 0x001800E2 ||
         (Word & 0x0FFFFFFE) == 0x001C00E2) {
       Predicate Pred;
-      if (!decodePredicate(Word, Pred))
+      if (!decodePredicate(Word, Pred, C674x))
         return Fail;
       const bool IsNRP = (Word & 0x00040000) != 0;
       unsigned Opcode = IsNRP ? TMS320::B_NRP : TMS320::B_IRP;

@@ -1,0 +1,9 @@
+# RUN: llvm-mc --disassemble -triple=c6000 -mcpu=c674x -mattr=+no-compact < %s 2>&1 | FileCheck %s
+# SPRUFE8B pp. 165,168: reserved predicate, z without creg, register
+# form reserved bits 17:16, invalid S1 register branch, truncated word.
+# CHECK-COUNT-5: warning: invalid instruction encoding
+0x20 0x01 0x00 0xe0
+0x20 0x01 0x00 0x10
+0x62 0xb3 0x81 0x00
+0x60 0xb3 0x80 0x00
+0x62 0xb3 0x80
